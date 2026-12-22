@@ -5,7 +5,7 @@
 *.md text
 *.txt text
 *.csv text
-*.bat text
+*.bat text eol=crlf
 *.ps1 text
 *.asset text
 *.unity text

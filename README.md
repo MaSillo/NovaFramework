@@ -1,8 +1,21 @@
 # Nova Framework
 
-Nova Framework 是一套面向 Unity 和 AI 协作开发的通用代码框架。它提供运行时基础设施、Mono 挂载组件、UI/MVC、窗口管理、事件、Tween、配置表、资源与 AssetBundle、编辑器工具、统一启动场景和 Skill 知识库。
+**Unity 2022.3.62f3c1 · C# · 16 个 AI Skill · MIT**
 
-Nova 的目标是让 AI 可以在明确的目录、API、生命周期和验证规则下持续开发 Unity 游戏。框架负责重复性基础设施，业务项目只需要补充业务模块、界面、配置和资源。
+[下载完整工程](https://github.com/MaSillo/NovaFramework/releases/latest) · [快速接入](快速接入.md) · [日常操作](操作文档.md) · [开发手册](Assets/Nova/Docs/README.md) · [Skill 索引](Assets/Nova/Skills/SKILL_INDEX.md)
+
+Nova Framework 是一套面向 Unity 开发者和 AI Agent 的游戏开发框架。你可以从一个能离线启动的空工程开始，接入自己的界面、玩法和资源。框架提供启动流程、可挂载的 Mono 组件、窗口管理、事件、动画、配置表、AssetBundle 和构建工具。工程不包含游戏 Demo。
+
+例如，新增背包界面时，可以先用打表工具生成物品配置，再用滚动列表显示物品，用事件刷新数量，最后用窗口自测检查重复打开和关闭。随包 Skill 给出每一步可用的 API、编辑器菜单和验收方法。
+
+## 第一次运行
+
+1. 在 [Releases](https://github.com/MaSillo/NovaFramework/releases) 下载 `NovaFramework-<版本>.zip` 并解压，或执行 `git clone https://github.com/MaSillo/NovaFramework.git`。
+2. 用 Unity Hub 打开包含 `Assets`、`Packages`、`ProjectSettings` 的目录。首次打开请联网，等待包解析与编译完成。
+3. 双击 [NovaStartup.unity](Assets/Nova/Scenes/NovaStartup.unity)，在非播放状态运行 `Nova/AI/Check Project and Refresh Knowledge`。
+4. 在 Console 确认 `[NovaProjectCheck] PASS` 后点击 Play。确认日志中有 `boot.complete`，Hierarchy 出现 `[UIRoot]`。默认没有业务首窗，画面空白属于预期行为。
+
+已有 Unity 工程请看[安装脚本说明](Tools/Install-Nova.md)。当前版本以完整工程发布，暂不支持通过 UPM 的 Git URL 一步安装。
 
 ## 核心能力
 
@@ -11,7 +24,7 @@ Nova 的目标是让 AI 可以在明确的目录、API、生命周期和验证�
 - 分层程序集和清晰的 Core、Components、Framework、Business、Hotfix 结构
 - 统一启动场景和可配置启动流程
 - 事件注册、触发、销毁和生命周期管理
-- UI 窗口栈、窗口层级、Sorting Order 和窗口重排
+- UI 窗口管理、窗口层级、Sorting Order 和窗口重排
 - UI/MVC 基础结构与窗口生命周期
 - 常用 UI Mono 组件，包括滚动列表、分页、输入、拖拽、状态切换和视图绑定
 - `nTween` 动画封装，支持常用 LeanTween 风格 API、序列、并行组、取消和自动销毁
@@ -36,11 +49,11 @@ Nova 的目标是让 AI 可以在明确的目录、API、生命周期和验证�
 
 ### 数据驱动
 
-- CSV 配置表输入
+- CSV、XLS 和 XLSX 配置表输入
 - C# 打表工具
 - 重复打表覆盖生成文件
 - 主键唯一性检查
-- `GameSchame` 兼容 API
+- `GameSchame` 兼容 API 与 `GameScheme` 共用同一份数据
 - JSON 运行时读取
 - 生成代码和配置清单
 
@@ -58,24 +71,9 @@ Skill 文件位于 `Assets/Nova/Skills`，索引位于 `Assets/Nova/Skills/SKILL
 
 MCP 和 HybridCLR 是可选能力。项目默认使用静态程序集，启用 HybridCLR 后需要按目标平台生成对应数据和 DLL。
 
-## 直接使用完整工程
-
-这是当前覆盖功能最完整的使用方式。
-
-1. 从 GitHub Release 下载 ZIP，或克隆仓库。
-2. 用 Unity Hub 打开同时包含 `Assets`、`Packages` 和 `ProjectSettings` 的工程根目录。
-3. 等待 Unity 完成首次导入和 Package Manager 解析。
-4. 打开 `Assets/Nova/Scenes/NovaStartup.unity`。
-5. 确认场景中的 `GameBootstrap` 配置。
-6. 运行 `Nova/AI/Check Project and Refresh Knowledge`。
-7. 把 `NovaStartup.unity` 设置为 Build Settings 的第一场景。
-8. 进入 Play Mode 验证启动日志和配置加载。
-
-默认启动场景是单机离线入口。没有注册首窗时看到空场景属于正常情况。业务项目需要在 `Assets/Nova/Runtime/Business/ProjectApplication.cs` 中注册业务服务、窗口和首窗。
-
 ## 接入已有 Unity 工程
 
-在目标 Unity 编辑器关闭时执行。脚本默认只做预检。
+备份目标项目并关闭目标 Unity 编辑器。在 PowerShell 中按实际目录替换下方路径。第一条安装命令只做预检，确认没有冲突后再执行带 `-Apply` 的命令。
 
 ```powershell
 cd D:\Games\NovaFramework
@@ -104,33 +102,37 @@ MCP 和 HybridCLR 可按需启用。
 
 启动入口位于 `Assets/Nova/Scenes/NovaStartup.unity`。启动流程负责初始化 `GameBootstrap`、资源模式、网络模式、语言资源、配置表、UI 根节点、应用入口和可选启动界面。
 
-业务侧实现 `INovaApplication`，通常在 `ProjectApplication.Register` 注册模块，在 `ProjectApplication.Open` 打开首窗。
+完整工程已将该场景设为 Build Settings 的首场景。业务入口 [ProjectApplication.cs](Assets/Nova/Runtime/Business/ProjectApplication.cs) 实现 `INovaApplication`。
+
+| 阶段 | 需要接入的内容 |
+| --- | --- |
+| `LoadConfig` | 初始化生成的配置表，向服务容器注册 `IGameScheme` |
+| `Register` | 注册项目服务、模块、窗口工厂与窗口关系 |
+| `Open` | 根据 `GameBootstrap` 的 `Startup Window` 打开已注册的首窗，留空时不打开 |
+| `Dispose` | 释放项目持有的资源并清理配置 |
+
+要先显示一张启动页，可以选择 `StartupScreenSource.ScenePrefab` 并拖入本地 Prefab。通过资源键加载的方案见[启动场景说明](Assets/Nova/Docs/20_统一启动场景使用说明.md)。
 
 ## 配置表
 
 默认输入目录是 `Tools/NovaDataTool/Source`。Windows 下双击 `Tools/NovaDataTool/打表.bat`。生成代码位于 `Assets/Nova/Runtime/Business/Generated/ConfigTables`，运行时 JSON 位于 `Assets/Resources/Nova/ConfigTables`。
 
-重复打表会覆盖同名输出。唯一索引表出现重复主键时，工具会报告错误并停止生成。
+重复打表会覆盖同名输出。默认对 `AppSetting` 执行唯一性检查。统一启动场景已在 `LoadConfig` 中调用 `GameSchame.Init()`。把以下两行放入 `ProjectApplication.Register`，进入 Play 后应看到 `appName = NovaFramework`。
 
 ```csharp
-using Nova.Generated.Config;
-
-if (!GameSchame.Init())
-    throw new System.Exception("配置初始化失败");
-
 var row = GameSchame.AppSetting_0(1);
-UnityEngine.Debug.Log(row.value);
+if (row != null) UnityEngine.Debug.Log($"{row.name} = {row.value}");
 ```
 
 ## UI、事件和 nTween
 
-Nova 的窗口代码建议使用 MVC 分层。Model 保存数据和状态，View 负责 Mono 组件和显示，Controller 负责输入、事件和业务协调。窗口管理器负责窗口栈、层级排序、遮罩、重排和关闭回收。
+建议按 [MVC 使用说明](Assets/Nova/Docs/19_UI框架使用说明与MVC分层.md) 划分窗口职责。Model 保存数据，View 负责组件和显示，Controller 或 Presenter 协调输入、事件和业务逻辑。窗口管理器负责层级排序、重排和关闭回收。导航历史由业务侧维护。
 
 事件库提供注册、取消注册、触发和生命周期销毁。窗口关闭或对象销毁时要取消监听。
 
 `nTween` 位于 Nova 组件层之上，用于统一动画写法和销毁规则，支持序列、并行组、延迟、回调、取消、目标对象绑定和窗口关闭时的自动清理。
 
-详细内容位于 `Assets/Nova/Skills/nova-events`、`Assets/Nova/Skills/nova-tween` 和 `Assets/Nova/Docs`。
+查看[组件选型与挂载](Assets/Nova/Skills/nova-components/SKILL.md)、[事件示例](Assets/Nova/Skills/nova-events/SKILL.md)和 [nTween 示例](Assets/Nova/Skills/nova-tween/SKILL.md)。
 
 ## AssetBundle 和资源
 
@@ -147,11 +149,12 @@ Nova 的窗口代码建议使用 MVC 分层。Model 保存数据和状态，View
 | `Nova/AI/Validate Skills` | 检查 Skill 合约和索引 |
 | `Nova/AI/Generate API Manifest` | 生成 API 清单 |
 | `Nova/AI/Generate Call Graph` | 生成调用图 |
-| `Nova/Build/Windows` | 执行 Windows 构建 |
-| `Nova/Build` | 资源、图集、AssetBundle 和验证工具 |
-| `Nova/UI` | UI 绑定、滚动列表和窗口相关工具 |
+| `Nova/Build/Windows (Development)` | 构建 Windows 开发版 |
+| `Nova/Resources/Create Sprite Atlas Asset` | 创建可拖入图片的 Sprite 引用集合 |
+| `Nova/AssetBundle` | 构建随包资源或版本化分包 |
+| `Nova/UI/Generate UIBind Code` | 生成 UI 绑定代码 |
 
-完整菜单索引位于 `Assets/Nova/Skills/nova-editor-tools/references/editor-menu-index.md`。
+更多菜单及其写入范围见[编辑器菜单索引](Assets/Nova/Skills/nova-editor-tools/references/editor-menu-index.md)。
 
 ## Skill 使用方式
 
@@ -166,7 +169,7 @@ Nova/AI/Check Project and Refresh Knowledge，修改后再次运行并报告结�
 
 ## 构建
 
-Windows 构建菜单是 `Nova/Build/Windows`，也可以调用 `Nova.Editor.Build.PlayerBuilder.BuildWindows()`。静态程序集模式默认不需要 HybridCLR。启用资源包、WebGL、Android 或 HybridCLR 时，需要按对应 Skill 完成平台验证。
+运行 `Nova/Build/Windows (Development)` 或调用 `Nova.Editor.Build.PlayerBuilder.BuildWindows()`，输出为 `Builds/Windows/NovaStartup.exe`。静态程序集模式默认不需要 HybridCLR。启用资源包、WebGL、Android 或 HybridCLR 时，需要按对应 Skill 完成平台验证。
 
 ## 目录说明
 
@@ -185,7 +188,7 @@ ThirdParty                第三方许可和说明
 
 ## 常见问题
 
-- 画面空白：默认启动场景没有业务首窗，在 `ProjectApplication.Open` 注册首窗。
+- 画面空白时先检查 `boot.complete`，再检查 `ProjectApplication.Register` 注册的窗口键是否与 `Startup Window` 一致。
 - 配置缺失：重新运行 `Tools/NovaDataTool/打表.bat`，确认 JSON 已生成。
 - 文件冲突：先备份目标文件，确认版本后再使用 `-Force`，不要覆盖整个 `ProjectSettings`。
 - UPM Git URL 无法安装：当前版本使用完整 Unity 工程发布，请下载完整工程或使用 `Install-Nova.ps1`。
