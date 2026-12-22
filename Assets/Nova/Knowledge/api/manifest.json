@@ -1,0 +1,365 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-12-22T03:16:14.8255859Z",
+  "unityVersion": "2022.3.62f3c1",
+  "windows": [
+    {
+      "module": "ui_loading",
+      "class": "UILoading",
+      "namespace": "Nova.Framework.UI",
+      "layer": "Top",
+      "fullScreen": true,
+      "usesPrefab": false,
+      "prefab": "ui/common/loading",
+      "binds": [],
+      "events": []
+    },
+    {
+      "module": "ui_message_box",
+      "class": "UIMessageBox",
+      "namespace": "Nova.Framework.UI",
+      "layer": "Top",
+      "fullScreen": false,
+      "usesPrefab": false,
+      "prefab": "ui/common/message_box",
+      "binds": [],
+      "events": []
+    },
+    {
+      "module": "ui_reward_result",
+      "class": "UIRewardResult",
+      "namespace": "Nova.Framework.UI",
+      "layer": "Top",
+      "fullScreen": true,
+      "usesPrefab": false,
+      "prefab": "ui/common/reward_result",
+      "binds": [],
+      "events": []
+    }
+  ],
+  "parts": [
+  ],
+  "apis": [
+    {
+      "name": "PlayBgm",
+      "owner": "AudioService",
+      "summary": "播放背景音乐；同一时间只有一条 BGM，再次调用会替换",
+      "parameters": "AudioClip clip, Boolean loop",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["BusinessServicesBootStep"],
+      "example": "svc_AudioService.PlayBgm(null);"
+    },
+    {
+      "name": "PlaySfx",
+      "owner": "AudioService",
+      "summary": "播放一次性音效；从固定大小的池里取播放器，池满时复用最早的",
+      "parameters": "AudioClip clip, Single volumeScale",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["BusinessServicesBootStep"],
+      "example": "svc_AudioService.PlaySfx(null);"
+    },
+    {
+      "name": "SetVolume",
+      "owner": "AudioService",
+      "summary": "设置通道音量（0..1）；会被静音开关覆盖",
+      "parameters": "AudioChannel channel, Single volume",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["BusinessServicesBootStep"],
+      "example": "svc_AudioService.SetVolume(AudioChannel.Bgm, 0f);"
+    },
+    {
+      "name": "Show",
+      "owner": "FlowTextService",
+      "summary": "飘字提示；Deduplicate=true 时相同文案在存活期内只显示一次",
+      "parameters": "String text, FlowTextStyle style, Single duration",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["BusinessServicesBootStep"],
+      "example": "svc_FlowTextService.Show(\"example\");"
+    },
+    {
+      "name": "ShowError",
+      "owner": "FlowTextService",
+      "summary": "错误样式飘字；等价于 Show(text, Error)",
+      "parameters": "String text",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["BusinessServicesBootStep"],
+      "example": "svc_FlowTextService.ShowError(\"example\");"
+    },
+    {
+      "name": "ShowSuccess",
+      "owner": "FlowTextService",
+      "summary": "成功样式飘字；等价于 Show(text, Success)",
+      "parameters": "String text",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["BusinessServicesBootStep"],
+      "example": "svc_FlowTextService.ShowSuccess(\"example\");"
+    },
+    {
+      "name": "Register",
+      "owner": "GuideService",
+      "summary": "注册一段引导（步骤序列 + 前置条件）；重复 id 会覆盖",
+      "parameters": "GuideStep step",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": ["/ <summary>尝试开始一条引导。前置条件不满足返回 false。</summary>", "/ <summary>前置条件（全部满足才可开始）。</summary>"],
+      "callers": [],
+      "example": "svc_GuideService.Register(null);"
+    },
+    {
+      "name": "TryStartAsync",
+      "owner": "GuideService",
+      "summary": "尝试开始一段引导；返回 false 表示已完成、被 Precondition 挡住或不存在",
+      "parameters": "String id",
+      "returns": "UniTask`1",
+      "stability": "Stable",
+      "preconditions": ["/ <summary>尝试开始一条引导。前置条件不满足返回 false。</summary>", "/ <summary>前置条件（全部满足才可开始）。</summary>"],
+      "callers": [],
+      "example": "await svc_GuideService.TryStartAsync(\"example\");"
+    },
+    {
+      "name": "CanJump",
+      "owner": "JumpService",
+      "summary": "查询跳转目标是否已注册；用于置灰入口，避免点了没反应",
+      "parameters": "String key",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": ["/ 3. 支持 CanJump 前置判断，避免\"点了没反应\"。"],
+      "callers": [],
+      "example": "svc_JumpService.CanJump(\"example\");"
+    },
+    {
+      "name": "JumpAsync",
+      "owner": "JumpService",
+      "summary": "执行跳转；返回 false 表示目标未注册或处理方返回失败，不会抛异常",
+      "parameters": "String key, JumpContext context, CancellationToken ct",
+      "returns": "UniTask`1",
+      "stability": "Stable",
+      "preconditions": ["/ 3. 支持 CanJump 前置判断，避免\"点了没反应\"。"],
+      "callers": [],
+      "example": "await svc_JumpService.JumpAsync(\"example\");"
+    },
+    {
+      "name": "Register",
+      "owner": "JumpService",
+      "summary": "注册一个跳转目标；key 用 JumpKeys 里的常量，description 供 AI 与调试面板理解",
+      "parameters": "String key, Func`2 handler, String description",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": ["/ 3. 支持 CanJump 前置判断，避免\"点了没反应\"。"],
+      "callers": [],
+      "example": "svc_JumpService.Register(\"example\", null);"
+    },
+    {
+      "name": "Get",
+      "owner": "LangService",
+      "summary": "按 key 取文本；缺键时返回 key 本身而不是空串，便于发现漏翻",
+      "parameters": "String key",
+      "returns": "String",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": [],
+      "example": "svc_LangService.Get(\"example\");"
+    },
+    {
+      "name": "Load",
+      "owner": "LangService",
+      "summary": "批量装载某语言的文本表；同一语言重复调用会覆盖已有键",
+      "parameters": "Language language, IEnumerable`1 entries",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": [],
+      "example": "svc_LangService.Load(Language.ChineseSimplified, null);"
+    },
+    {
+      "name": "SetLanguage",
+      "owner": "LangService",
+      "summary": "切换当前语言；会派发 GameEvents.LangChanged，UI 据此刷新",
+      "parameters": "Language language",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": [],
+      "example": "svc_LangService.SetLanguage(Language.ChineseSimplified);"
+    },
+    {
+      "name": "InitializeAsync",
+      "owner": "NovaAssets",
+      "summary": "初始化资源 Provider；必须在 UpdateAsync 之后、LoadAsync 之前调用",
+      "parameters": "CancellationToken ct, AssetCachePolicy policy",
+      "returns": "UniTask",
+      "stability": "Stable",
+      "preconditions": ["若需要远端更新，应先 await NovaAssets.UpdateAsync()"],
+      "callers": [],
+      "example": "await NovaAssets.InitializeAsync();"
+    },
+    {
+      "name": "LoadAsync",
+      "owner": "NovaAssets",
+      "summary": "按 key 加载资源；返回的 handle 必须 Dispose，否则引用计数不归零",
+      "parameters": "String key, CancellationToken ct",
+      "returns": "UniTask`1",
+      "stability": "Stable",
+      "preconditions": ["必须先 await NovaAssets.InitializeAsync() 完成"],
+      "callers": [],
+      "example": "await NovaAssets.LoadAsync(\"example\");"
+    },
+    {
+      "name": "TryRollbackToVersion",
+      "owner": "NovaAssets",
+      "summary": "回滚到已缓存的完整资源版本；失败时保持当前版本不变",
+      "parameters": "String version, String& error",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": [],
+      "example": "NovaAssets.TryRollbackToVersion(\"example\", null);"
+    },
+    {
+      "name": "UpdateAsync",
+      "owner": "NovaAssets",
+      "summary": "检查并下载增量资源；返回结构化报告，失败时 report.Success=false",
+      "parameters": "AssetUpdateRequest request, CancellationToken ct",
+      "returns": "UniTask`1",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": [],
+      "example": "await NovaAssets.UpdateAsync(null);"
+    },
+    {
+      "name": "CloseCurrent",
+      "owner": "PopupManager",
+      "summary": "关闭当前弹窗；队列里的下一个会自动顶上",
+      "parameters": "",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["BusinessServicesBootStep"],
+      "example": "svc_PopupManager.CloseCurrent();"
+    },
+    {
+      "name": "Enqueue",
+      "owner": "PopupManager",
+      "summary": "入队一个弹窗；按优先级排序，当前弹窗关闭后自动弹下一个",
+      "parameters": "String module, PopupPriority priority",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["BusinessServicesBootStep"],
+      "example": "svc_PopupManager.Enqueue(\"example\");"
+    },
+    {
+      "name": "ShowNowAsync",
+      "owner": "PopupManager",
+      "summary": "立即抢占弹窗，保留排队项；未注册或已释放时返回 false",
+      "parameters": "String module, CancellationToken ct",
+      "returns": "UniTask`1",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["BusinessServicesBootStep"],
+      "example": "await svc_PopupManager.ShowNowAsync(\"example\");"
+    },
+    {
+      "name": "Bind",
+      "owner": "RedDotService",
+      "summary": "把红点绑定到 GameObject（整体显隐）；返回的 IDisposable 必须 Dispose 否则泄漏订阅",
+      "parameters": "String path, GameObject target",
+      "returns": "IDisposable",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": [],
+      "example": "svc_RedDotService.Bind(\"example\", null);"
+    },
+    {
+      "name": "Bind",
+      "owner": "RedDotService",
+      "summary": "把红点绑定到 Image（改 enabled）；返回的 IDisposable 必须 Dispose 否则泄漏订阅",
+      "parameters": "String path, Image target",
+      "returns": "IDisposable",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": [],
+      "example": "svc_RedDotService.Bind(\"example\", null);"
+    },
+    {
+      "name": "IsOn",
+      "owner": "RedDotService",
+      "summary": "查询红点的最终显示状态（含子节点传播结果）",
+      "parameters": "String path",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": [],
+      "example": "svc_RedDotService.IsOn(\"example\");"
+    },
+    {
+      "name": "Set",
+      "owner": "RedDotService",
+      "summary": "设置某路径的红点状态；父路径会按子节点自动传播",
+      "parameters": "String path, Boolean on",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": [],
+      "example": "svc_RedDotService.Set(\"example\", false);"
+    },
+    {
+      "name": "Close",
+      "owner": "UIManager",
+      "summary": "声明关闭窗口意图；会走完整销毁流程，不是临时隐藏",
+      "parameters": "String moduleName",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": ["GameBootstrap 启动完成（IsBooted=true）后调用"],
+      "callers": ["UIWindowBase", "UiBootStep"],
+      "example": "svc_UIManager.Close(\"example\");"
+    },
+    {
+      "name": "GetSnapshot",
+      "owner": "UIManager",
+      "summary": "获取所有窗口的三层状态快照（期望/实例/可见）",
+      "parameters": "",
+      "returns": "IReadOnlyList`1",
+      "stability": "Stable",
+      "preconditions": ["GameBootstrap 启动完成（IsBooted=true）后调用"],
+      "callers": ["UIWindowBase", "UiBootStep"],
+      "example": "svc_UIManager.GetSnapshot();"
+    },
+    {
+      "name": "GetSortingSnapshots",
+      "owner": "UIManager",
+      "summary": "获取所有窗口的排序诊断快照",
+      "parameters": "",
+      "returns": "IReadOnlyList`1",
+      "stability": "Stable",
+      "preconditions": ["GameBootstrap 启动完成（IsBooted=true）后调用"],
+      "callers": ["UIWindowBase", "UiBootStep"],
+      "example": "svc_UIManager.GetSortingSnapshots();"
+    },
+    {
+      "name": "Open",
+      "owner": "UIManager",
+      "summary": "声明打开窗口意图；异步加载由下一帧收敛器处理，不可假设立即就绪",
+      "parameters": "String moduleName, OpenArgs args",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": ["GameBootstrap 启动完成（IsBooted=true）后调用"],
+      "callers": ["UIWindowBase", "UiBootStep"],
+      "example": "svc_UIManager.Open(\"example\");"
+    }
+  ],
+  "modules": [
+  ]
+}

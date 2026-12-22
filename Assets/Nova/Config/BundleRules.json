@@ -1,0 +1,7 @@
+{
+  "version": "1.0.0",
+  "outputRoot": "ServerData",
+  "embedFirstBundle": false,
+  "firstBundle": [],
+  "bundles": []
+}

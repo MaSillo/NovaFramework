@@ -1,0 +1,20 @@
+{
+    "name": "Nova.Hotfix",
+    "rootNamespace": "Nova.Hotfix",
+    "references": [
+        "Nova.Components",
+        "Nova.Core",
+        "Nova.Framework",
+        "Nova.Business",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

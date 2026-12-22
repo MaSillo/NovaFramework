@@ -1,0 +1,8 @@
+{
+  "common.ok": "OK",
+  "common.cancel": "Cancel",
+  "common.close": "Close",
+  "common.loading": "Loading…",
+  "error.network": "Network error",
+  "error.unknown": "Unknown error"
+}

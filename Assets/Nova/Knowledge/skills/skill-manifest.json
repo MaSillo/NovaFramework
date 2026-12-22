@@ -1,0 +1,102 @@
+{
+    "schemaVersion": "nova.skill.manifest@1",
+    "generatedAtUtc": "2026-12-22T03:16:14.8770728Z",
+    "skills": [
+        {
+            "name": "nova-application-startup",
+            "path": "Assets/Nova/Skills/nova-application-startup/SKILL.md",
+            "description": "通过 ProjectApplication 接入配置、服务、业务模块和游戏首窗，检查静态或 HybridCLR 构建。",
+            "sha256": "9a927d791cee479b6398be76b3198490c42bfa7f02981bcc8af22625462c6797"
+        },
+        {
+            "name": "nova-components",
+            "path": "Assets/Nova/Skills/nova-components/SKILL.md",
+            "description": "选择、挂载和扩展 Nova 组件，设置滚动列表、按钮、Sprite 图集、渲染排序、资源句柄和检查器。",
+            "sha256": "52f769133b0cc3364ae153fd82aba6dfa905f3579f349c612baadd9b1a791d66"
+        },
+        {
+            "name": "nova-data-tools",
+            "path": "Assets/Nova/Skills/nova-data-tools/SKILL.md",
+            "description": "使用 NovaDataTool 打表，读取 CSV、Excel 和 JSON，查询 GameSchame、刷新配置或校验唯一索引。",
+            "sha256": "df5517b5450710b05fe85e81a820f2e0bdbefbc3d8f9934f6a87a8ab22104cfa"
+        },
+        {
+            "name": "nova-editor-tools",
+            "path": "Assets/Nova/Skills/nova-editor-tools/SKILL.md",
+            "description": "查找、执行和扩展 Nova 编辑器菜单、代码生成器、资源管线、AssetBundle、构建与诊断工具。",
+            "sha256": "6efbea05606593ffec152de14ed28af97c901e73b01568f624c4d144ec646dec"
+        },
+        {
+            "name": "nova-editor-utilities",
+            "path": "Assets/Nova/Skills/nova-editor-utilities/SKILL.md",
+            "description": "通过编辑器 ClipboardUtility 使用剪贴板。",
+            "sha256": "27a187c38448a4d30435a879af2559dfaaa2fe9f75ba90550a012ffd8c382d06"
+        },
+        {
+            "name": "nova-events",
+            "path": "Assets/Nova/Skills/nova-events/SKILL.md",
+            "description": "注册、派发和释放强类型事件、兼容字符串事件或局部 CEventDispatcher 事件。",
+            "sha256": "c01456644b43ce5188d3d52e35e15947eea40c88e3c013f3295e95aadd5de979"
+        },
+        {
+            "name": "nova-material-tools",
+            "path": "Assets/Nova/Skills/nova-material-tools/SKILL.md",
+            "description": "使用 ShaderLab 的 HideDisabledDrawer 控制材质属性显示。",
+            "sha256": "1fff33e28b839ab6bdebbb36b96dd8f6af272d4ab95d237ad7b33cebc3cdfe6b"
+        },
+        {
+            "name": "nova-networking",
+            "path": "Assets/Nova/Skills/nova-networking/SKILL.md",
+            "description": "配置 Nova 网络传输、消息路由、回环测试、心跳和重连，接入项目服务端。",
+            "sha256": "27d5b3c78ebd9fe3d8afe5b434eb9b124c386135d938eec514ca7eb93cd8bdbf"
+        },
+        {
+            "name": "nova-release-publishing",
+            "path": "Assets/Nova/Skills/nova-release-publishing/SKILL.md",
+            "description": "区分 Player、内置资源和 CDN 清单，接入外部签名、验签与发布归档。",
+            "sha256": "b756bdf6b1529fc969be9aa3a1a9a7c927a759376553d6416c27f7fe4c829e6d"
+        },
+        {
+            "name": "nova-runtime-utilities",
+            "path": "Assets/Nova/Skills/nova-runtime-utilities/SKILL.md",
+            "description": "使用 Nova.Core 和 Nova.Framework 的文本、数值、时间、路径及 UI 辅助方法。",
+            "sha256": "73efb5adf2288b6f8df198ff837ebab29bd8341a513d20c37ff3a5dedbb60968"
+        },
+        {
+            "name": "nova-save-store",
+            "path": "Assets/Nova/Skills/nova-save-store/SKILL.md",
+            "description": "设计和迁移版本化本地存档，处理备份恢复、账号隔离和 WebGL 保存确认。",
+            "sha256": "19b75ba0d7a248a05a7a70f6b2ea0a9c59f3b54c45cc82316a1aad9cfa555156"
+        },
+        {
+            "name": "nova-skill-maintenance",
+            "path": "Assets/Nova/Skills/nova-skill-maintenance/SKILL.md",
+            "description": "新增或更新 Nova Agent 技能，同步 Skill 索引、菜单目录、链接和清单。",
+            "sha256": "709f48bd5cfc2b9a0bb01ff1325670342cabc732ee40866e38dc44126f5904b3"
+        },
+        {
+            "name": "nova-startup",
+            "path": "Assets/Nova/Skills/nova-startup/SKILL.md",
+            "description": "配置 NovaStartup 启动场景、GameBootstrap 启动顺序和可选的起始 Prefab。",
+            "sha256": "1e92832d1db462e3428217bff44cc8f41e6aa7804a24c0aa5b392a306a369016"
+        },
+        {
+            "name": "nova-texture-validation",
+            "path": "Assets/Nova/Skills/nova-texture-validation/SKILL.md",
+            "description": "设置贴图导入校验规则，检查平台压缩、尺寸和只读验证报告。",
+            "sha256": "bf63b246e7f08ae379508cead3d4f0e2b6e1453a347c284d527e26e00867a036"
+        },
+        {
+            "name": "nova-tween",
+            "path": "Assets/Nova/Skills/nova-tween/SKILL.md",
+            "description": "在代码或 Inspector 中编排 nTween 动画，使用 LeanTween API，处理分组、序列和自动清理。",
+            "sha256": "ad751ecb8023866e21428599bce369d54d796cb5457cdff34bed8bafa1048adc"
+        },
+        {
+            "name": "nova-ui-mvc",
+            "path": "Assets/Nova/Skills/nova-ui-mvc/SKILL.md",
+            "description": "新增或调整 Nova 窗口，划分 Model、View 和 Presenter，处理 UIBind、窗口生命周期、层级和缓存。",
+            "sha256": "6dbe4e02b52d652053260ddc726c8a2a7339ee76293c6c896e45a2c82b79399a"
+        }
+    ]
+}

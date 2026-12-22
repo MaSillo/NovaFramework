@@ -1,0 +1,29 @@
+<linker>
+  <!-- The built-in application factory is found by name. HybridCLR builds omit these static assemblies. -->
+  <assembly fullname="Nova.Hotfix" ignoreIfMissing="1">
+    <type fullname="Nova.Hotfix.HotfixEntry" preserve="all" />
+  </assembly>
+  <assembly fullname="Nova.Business" ignoreIfMissing="1">
+    <type fullname="Nova.Generated.Config.*" preserve="all" />
+  </assembly>
+  <!-- ServiceRegistry discovers these [Service] types and their constructors by reflection. -->
+  <assembly fullname="Nova.Framework">
+    <type fullname="Nova.Framework.Events.EventBus" preserve="all" />
+    <type fullname="Nova.Framework.Events.EventDispatcher" preserve="all" />
+    <type fullname="Nova.Framework.Services.GuideService" preserve="all" />
+    <type fullname="Nova.Framework.Services.JumpService" preserve="all" />
+    <type fullname="Nova.Framework.Services.LangService" preserve="all" />
+    <type fullname="Nova.Framework.Services.LogAnalyticsService" preserve="all" />
+    <type fullname="Nova.Framework.Services.MockSdkFacade" preserve="all" />
+    <type fullname="Nova.Framework.Services.ModuleManager" preserve="all" />
+    <type fullname="Nova.Framework.Services.RedDotService" preserve="all" />
+  </assembly>
+  <!-- HotUpdateLoader resolves this optional package by name, outside the generated business link.xml. -->
+  <assembly fullname="HybridCLR.Runtime" ignoreIfMissing="1">
+    <type fullname="HybridCLR.RuntimeApi">
+      <method name="LoadMetadataForAOTAssembly" />
+    </type>
+    <type fullname="HybridCLR.HomologousImageMode" preserve="all" />
+    <type fullname="HybridCLR.LoadImageErrorCode" preserve="all" />
+  </assembly>
+</linker>

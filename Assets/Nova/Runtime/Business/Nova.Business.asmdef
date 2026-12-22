@@ -1,0 +1,19 @@
+{
+    "name": "Nova.Business",
+    "rootNamespace": "Nova.Business",
+    "references": [
+        "Nova.Components",
+        "Nova.Core",
+        "Nova.Framework",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

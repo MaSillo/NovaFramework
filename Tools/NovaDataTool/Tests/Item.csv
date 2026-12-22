@@ -1,0 +1,9 @@
+{name}id,name,price,tags
+{type}int32,string,float,int32
+{desc}唯一编号,道具名称,价格,标签编号
+{filter}c,c,c,c
+{array},,,c
+{arraytype},,,int32
+{index}1,,,
++001001,"初级,药水",2.5,1#2#3
+1002,"引号 ""测试""",0,

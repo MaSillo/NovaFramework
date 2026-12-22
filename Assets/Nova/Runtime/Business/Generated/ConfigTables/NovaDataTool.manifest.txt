@@ -1,0 +1,2 @@
+AppSettingConfigRow.g.cs
+GameScheme.g.cs

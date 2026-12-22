@@ -1,0 +1,7 @@
+{
+    "name": "Nova.Editor.Flow",
+    "rootNamespace": "Nova.Editor.Ported",
+    "references": ["Nova.Editor"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

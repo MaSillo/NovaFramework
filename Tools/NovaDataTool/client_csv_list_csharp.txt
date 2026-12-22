@@ -1,0 +1,2 @@
+# One CSV, XLS or XLSX path per line, relative to this list.
+Source/AppSetting.csv

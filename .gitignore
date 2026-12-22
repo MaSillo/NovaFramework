@@ -1,0 +1,16 @@
+Library/
+Temp/
+Logs/
+Builds/
+ServerData/
+UserSettings/
+obj/
+HybridCLRData/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.user
+*.pidb
+*.booproj
+.DS_Store

@@ -1,0 +1,6 @@
+{name}id,name,value
+{type}int32,string,string
+{desc}唯一编号,配置名称,配置值
+{filter}c,c,c
+{index}1,,
+1,appName,NovaFramework

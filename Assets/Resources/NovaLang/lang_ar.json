@@ -1,0 +1,8 @@
+{
+  "common.ok": "موافق",
+  "common.cancel": "إلغاء",
+  "common.close": "إغلاق",
+  "common.loading": "جارٍ التحميل…",
+  "error.network": "فشل الاتصال بالشبكة",
+  "error.unknown": "خطأ غير معروف"
+}
