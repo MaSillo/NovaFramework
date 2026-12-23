@@ -42,6 +42,9 @@ namespace Nova.Editor.Build
 
         public static bool Build(BuildTarget target, string contentVersion)
         {
+            var effectiveContentVersion = string.IsNullOrWhiteSpace(contentVersion)
+                ? PlayerSettings.bundleVersion
+                : contentVersion.Trim();
             var projectRoot = Directory.GetParent(Application.dataPath)?.FullName;
             if (string.IsNullOrEmpty(projectRoot))
             {
@@ -96,7 +99,7 @@ namespace Nova.Editor.Build
             var manifest = BuildPipeline.BuildAssetBundles(
                 stagingFolder,
                 buildEntries.ToArray(),
-                BuildAssetBundleOptions.ChunkBasedCompression,
+                BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.AppendHashToAssetBundleName,
                 target);
 
             if (manifest == null)
@@ -105,11 +108,21 @@ namespace Nova.Editor.Build
                 return false;
             }
 
+            var manifestNames = manifest.GetAllAssetBundles();
+            var builtNameByBase = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var logicalNameByBuiltName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var buildEntry in buildEntries)
+            {
+                var builtName = BundleFileNameUtility.ResolveBuiltFileName(buildEntry.assetBundleName, manifestNames);
+                builtNameByBase[buildEntry.assetBundleName] = builtName;
+                logicalNameByBuiltName[builtName] = buildEntry.assetBundleName;
+            }
+            foreach (var asset in assetList)
+                asset.bundle = builtNameByBase[asset.bundle];
+
             var catalog = new AssetBundleCatalog
             {
-                contentVersion = string.IsNullOrWhiteSpace(contentVersion)
-                    ? PlayerSettings.bundleVersion
-                    : contentVersion.Trim(),
+                contentVersion = effectiveContentVersion,
                 platform = target.ToString(),
             };
 
@@ -123,6 +136,7 @@ namespace Nova.Editor.Build
                 bundleList.Add(new AssetBundleCatalog.BundleDesc
                 {
                     name = name,
+                    logicalName = logicalNameByBuiltName.TryGetValue(name, out var logicalName) ? logicalName : name,
                     deps = deps,
                     hash = hash,
                     size = file.Exists ? file.Length : 0,

@@ -279,7 +279,7 @@ namespace Nova.Editor.Build
                 Fail.Add("build.bundle_name_null");
                 return;
             }
-            var bundleFileName = BundleFileNameUtility.ForAssetBundle(expectedBundle);
+            var baseBundleFileName = BundleFileNameUtility.ForAssetBundle(expectedBundle);
 
             // 4a. 打包前：assetBundleName 应该在 AssetDatabase 里可见
             var allNames = AssetDatabase.GetAllAssetBundleNames();
@@ -298,16 +298,50 @@ namespace Nova.Editor.Build
             var outDir = Path.Combine("ServerData",
                 EditorUserBuildSettings.activeBuildTarget.ToString(), "1.0.0");
 
+            // Find the exact built filename from the generated Catalog because the builder appends a hash.
+            var catalogPath = Path.Combine(outDir, "AssetBundleCatalog.json");
+            Check("build.catalog_exists", File.Exists(catalogPath), catalogPath);
+            Nova.Framework.Assets.AssetBundleCatalog catalog = null;
+            if (File.Exists(catalogPath))
+                catalog = JsonUtility.FromJson<Nova.Framework.Assets.AssetBundleCatalog>(File.ReadAllText(catalogPath));
+            var entry = catalog?.assets?.FirstOrDefault(a =>
+                string.Equals(a.key, TestPng, StringComparison.OrdinalIgnoreCase));
+            Check("build.catalog_maps_asset", entry != null,
+                $"catalog 里没有 {TestPng}");
+            var bundleFileName = entry?.bundle;
+            if (string.IsNullOrWhiteSpace(bundleFileName)) return;
+            var expectedLogicalName = BundleFileNameUtility.ForAssetBundle(expectedBundle);
+
+            Check("build.bundle_name_has_hash", !string.Equals(bundleFileName, baseBundleFileName, StringComparison.Ordinal),
+                $"catalog bundle={bundleFileName}，基础名称为 {baseBundleFileName}");
             var bundleFile = Path.Combine(outDir, bundleFileName);
 
             Check("build.bundle_file_exists", File.Exists(bundleFile),
                 $"产物不存在：{bundleFile}");
 
+            string actualBundleName = null;
             if (File.Exists(bundleFile))
             {
                 var size = new FileInfo(bundleFile).Length;
                 Check("build.bundle_non_empty", size > 0, $"包体大小 {size}");
                 Detail.AppendLine($"    包体 {bundleFile} = {size}B");
+
+                // Verify the name Unity embeds in the built bundle. The physical filename
+                // can include a content hash, while AssetBundle.name remains the full
+                // AssetBundleBuild.assetBundleName supplied by the splitter.
+                AssetBundle loadedBundle = null;
+                try
+                {
+                    loadedBundle = AssetBundle.LoadFromFile(bundleFile);
+                    actualBundleName = loadedBundle?.name;
+                    Check("build.bundle_internal_name",
+                        string.Equals(actualBundleName, expectedLogicalName, StringComparison.OrdinalIgnoreCase),
+                        $"AssetBundle.name={actualBundleName ?? "(null)"}，期望 {expectedLogicalName}");
+                }
+                finally
+                {
+                    loadedBundle?.Unload(false);
+                }
             }
 
             // 4c. Bundle 文件保留目录结构，并使用 Unity 不会当作 Prefab 导入的扩展名
@@ -319,33 +353,23 @@ namespace Nova.Editor.Build
                 $"包路径未镜像资源路径：{normalizedBundleFile}，期望以 {expectedSuffix} 结尾");
 
             // 4d. Catalog 映射
-            var catalogPath = Path.Combine(outDir, "AssetBundleCatalog.json");
-
-            Check("build.catalog_exists", File.Exists(catalogPath), catalogPath);
-
-            if (File.Exists(catalogPath))
+            if (catalog != null)
             {
-                var catalog = JsonUtility.FromJson<Nova.Framework.Assets.AssetBundleCatalog>(
-                    File.ReadAllText(catalogPath));
-
-                var entry = catalog.assets.FirstOrDefault(a =>
-                    string.Equals(a.key, TestPng, StringComparison.OrdinalIgnoreCase));
-
-                Check("build.catalog_maps_asset", entry != null,
-                    $"catalog 里没有 {TestPng}");
-
-                if (entry != null)
-                {
-                    Check("build.catalog_bundle_matches",
-                        string.Equals(entry.bundle, bundleFileName, StringComparison.Ordinal),
-                        $"catalog bundle={entry.bundle}，期望 {bundleFileName}");
-                }
-
                 var bundleDesc = catalog.bundles.FirstOrDefault(b =>
                     string.Equals(b.name, bundleFileName, StringComparison.Ordinal));
 
                 Check("build.catalog_bundle_desc", bundleDesc != null,
                     $"catalog.bundles 里没有 {bundleFileName}");
+                Check("build.catalog_logical_bundle_name",
+                    bundleDesc != null && string.Equals(bundleDesc.LogicalName, expectedLogicalName, StringComparison.OrdinalIgnoreCase),
+                    $"catalog logicalName={bundleDesc?.LogicalName ?? "(null)"}，期望 Unity 内部名 {expectedLogicalName}");
+                Check("build.catalog_separates_physical_and_logical_names",
+                    bundleDesc != null && !string.Equals(bundleDesc.name, bundleDesc.LogicalName, StringComparison.OrdinalIgnoreCase),
+                    $"catalog name={bundleDesc?.name ?? "(null)"}，logicalName={bundleDesc?.LogicalName ?? "(null)"}");
+                Check("build.catalog_name_matches_bundle_internal_name",
+                    bundleDesc != null && !string.IsNullOrEmpty(actualBundleName) &&
+                    string.Equals(bundleDesc.LogicalName, actualBundleName, StringComparison.OrdinalIgnoreCase),
+                    $"Catalog logicalName={bundleDesc?.LogicalName ?? "(null)"}，AssetBundle.name={actualBundleName ?? "(null)"}");
             }
 
             // 4e. CDN 上传清单
@@ -402,25 +426,51 @@ namespace Nova.Editor.Build
             var catalog = JsonUtility.FromJson<Nova.Framework.Assets.AssetBundleCatalog>(
                 File.ReadAllText(catalogPath));
 
+            var assetEntry = catalog?.assets?.FirstOrDefault(asset =>
+                string.Equals(asset.key, TestPng, StringComparison.OrdinalIgnoreCase));
+            Check("runtime.catalog_maps_test_asset", assetEntry != null,
+                $"catalog 里没有 {TestPng}");
+
             Check("runtime.catalog_parsed", catalog != null && catalog.bundles.Length > 0,
                 "catalog 反序列化失败或为空");
+
+            const string legacyCatalogJson = "{\"bundles\":[{\"name\":\"legacy.bundle\",\"deps\":[],\"hash\":\"legacy-hash\"}],\"assets\":[]}";
+            var legacyCatalog = Nova.Framework.Assets.AssetBundleCatalog.FromJson(legacyCatalogJson);
+            Check("runtime.legacy_catalog_logical_name_fallback",
+                legacyCatalog.bundles.Length == 1 &&
+                string.Equals(legacyCatalog.bundles[0].LogicalName, "legacy.bundle", StringComparison.Ordinal),
+                "缺少 logicalName 的旧 Catalog 未回退到物理 name");
 
             // manifest 能被反序列化，且包含包体信息
             var manifest = JsonUtility.FromJson<BundleManifest>(
                 File.ReadAllText(manifestPath));
+            var remoteManifest = Nova.Framework.Assets.RemoteBundleManifest.FromJson(
+                File.ReadAllText(manifestPath));
 
             Check("runtime.manifest_parsed", manifest != null && manifest.bundles.Length > 0,
                 "bundle-manifest 反序列化失败或为空");
+            Check("runtime.remote_manifest_parsed",
+                remoteManifest != null && remoteManifest.bundles.Length > 0,
+                "bundle-manifest 无法按远端更新清单反序列化");
 
             if (manifest != null)
             {
                 var b = manifest.bundles.FirstOrDefault(x =>
                     string.Equals(
                         x.name,
-                        BundleFileNameUtility.ForAssetBundle(SetABByPathTool.GetBundleName(TestPng)),
+                        assetEntry?.bundle,
                         StringComparison.Ordinal));
 
                 Check("runtime.manifest_has_bundle", b != null, "manifest 里没有测试包");
+                var expectedLogicalName = BundleFileNameUtility.ForAssetBundle(
+                    SetABByPathTool.GetBundleName(TestPng));
+                Check("runtime.manifest_logical_bundle_name",
+                    b != null && string.Equals(b.logicalName, expectedLogicalName, StringComparison.OrdinalIgnoreCase),
+                    $"manifest logicalName={b?.logicalName ?? "(null)"}，期望 Unity 内部名 {expectedLogicalName}");
+
+                Check("runtime.manifest_bundle_name_matches_catalog",
+                    b != null && assetEntry != null && string.Equals(b.name, assetEntry.bundle, StringComparison.Ordinal),
+                    $"manifest name={b?.name ?? "(null)"}，catalog bundle={assetEntry?.bundle ?? "(null)"}");
 
                 if (b != null)
                 {
@@ -429,6 +479,12 @@ namespace Nova.Editor.Build
                         !string.IsNullOrEmpty(b.hash), "hash 为空");
                     Check("runtime.manifest_has_size", b.size > 0, $"size={b.size}");
                 }
+
+                var remoteBundle = remoteManifest?.bundles?.FirstOrDefault(bundle =>
+                    string.Equals(bundle.name, assetEntry?.bundle, StringComparison.Ordinal));
+                Check("runtime.remote_manifest_preserves_logical_name",
+                    remoteBundle != null && string.Equals(remoteBundle.logicalName, expectedLogicalName, StringComparison.OrdinalIgnoreCase),
+                    $"remote logicalName={remoteBundle?.logicalName ?? "(null)"}，期望 Unity 内部名 {expectedLogicalName}");
             }
         }
 

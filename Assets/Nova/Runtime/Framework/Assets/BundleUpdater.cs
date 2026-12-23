@@ -964,6 +964,7 @@ namespace Nova.Framework.Assets
                 bundles[i] = new AssetBundleCatalog.BundleDesc
                 {
                     name = bundle.name,
+                    logicalName = bundle.logicalName,
                     deps = bundle.deps,
                     hash = bundle.hash,
                     size = bundle.size,

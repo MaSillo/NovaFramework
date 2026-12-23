@@ -172,7 +172,10 @@ namespace Nova.Framework.Assets
     [Serializable]
     public sealed class RemoteBundleEntry
     {
+        /// <summary>Physical output filename used for cache/CDN lookup.</summary>
         public string name;
+        /// <summary>Optional Unity internal bundle name before an output-file hash is appended.</summary>
+        public string logicalName;
         public string hash;
         public long size;
         public uint crc;

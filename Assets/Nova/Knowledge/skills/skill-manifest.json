@@ -1,6 +1,6 @@
 {
     "schemaVersion": "nova.skill.manifest@1",
-    "generatedAtUtc": "2026-12-22T03:16:14.8770728Z",
+    "generatedAtUtc": "2026-12-23T10:55:39.5749251Z",
     "skills": [
         {
             "name": "nova-application-startup",
@@ -57,6 +57,18 @@
             "sha256": "b756bdf6b1529fc969be9aa3a1a9a7c927a759376553d6416c27f7fe4c829e6d"
         },
         {
+            "name": "nova-render-budget",
+            "path": "Assets/Nova/Skills/nova-render-budget/SKILL.md",
+            "description": "配置移动端渲染预算，运行构建场景静态巡检，并用目标设备指标评估 VFX、材质、几何和透明层级。",
+            "sha256": "2c0a4f9674bdb266d87767a52b1b81e14dba8ed3200b7d28e22435423b7f5ef4"
+        },
+        {
+            "name": "nova-rendering",
+            "path": "Assets/Nova/Skills/nova-rendering/SKILL.md",
+            "description": "在 Nova 应用中配置画质、相机、环境效果、VFX、可见性与渲染诊断，并验证 Built-in 或可选 URP 集成。",
+            "sha256": "fa5a7ce7ddb58547ce793b57adc45db41cadb3f1bb7894fbc6919943df489b89"
+        },
+        {
             "name": "nova-runtime-utilities",
             "path": "Assets/Nova/Skills/nova-runtime-utilities/SKILL.md",
             "description": "使用 Nova.Core 和 Nova.Framework 的文本、数值、时间、路径及 UI 辅助方法。",
@@ -67,6 +79,18 @@
             "path": "Assets/Nova/Skills/nova-save-store/SKILL.md",
             "description": "设计和迁移版本化本地存档，处理备份恢复、账号隔离和 WebGL 保存确认。",
             "sha256": "19b75ba0d7a248a05a7a70f6b2ea0a9c59f3b54c45cc82316a1aad9cfa555156"
+        },
+        {
+            "name": "nova-scene-lighting",
+            "path": "Assets/Nova/Skills/nova-scene-lighting/SKILL.md",
+            "description": "审计 Nova Unity 场景的移动端光照、探针、Lightmap、LOD 和遮挡剔除配置。",
+            "sha256": "902bb392145d73c9b44e876b14b8e9b0a382f9473ade346b0f949685e9b63721"
+        },
+        {
+            "name": "nova-shader-variants",
+            "path": "Assets/Nova/Skills/nova-shader-variants/SKILL.md",
+            "description": "收集和审计 VFX ShaderVariantCollection，并在资源加载阶段分帧预热 Shader 变体。",
+            "sha256": "90908c562123830499f8c5bb075a1f3a7604f2b18a17c01a7474ed506b28c122"
         },
         {
             "name": "nova-skill-maintenance",
@@ -97,6 +121,12 @@
             "path": "Assets/Nova/Skills/nova-ui-mvc/SKILL.md",
             "description": "新增或调整 Nova 窗口，划分 Model、View 和 Presenter，处理 UIBind、窗口生命周期、层级和缓存。",
             "sha256": "6dbe4e02b52d652053260ddc726c8a2a7339ee76293c6c896e45a2c82b79399a"
+        },
+        {
+            "name": "nova-vfx-orchestration",
+            "path": "Assets/Nova/Skills/nova-vfx-orchestration/SKILL.md",
+            "description": "使用共享 VFX 服务编排延迟、串行和并行特效，配置 Inspector 序列、动画事件和 Timeline 轨道，处理取消回收并验证 AB 资源归属。",
+            "sha256": "a7cdc0925afbcbe1b248230631c7d1c901f25507585d47f137db0baf637cdc82"
         }
     ]
 }

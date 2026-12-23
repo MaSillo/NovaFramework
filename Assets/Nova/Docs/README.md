@@ -1,12 +1,18 @@
 # Nova Framework 文档
 
-Nova 是一个 Unity 2022.3 LTS 代码框架，包含 Runtime、Editor 工具、可选资源管线、通用启动场景、配置打表和 AI Skill 库。该发布工程不包含游戏 Demo、美术测试素材、测试项目或构建缓存。
+Nova 是一个 Unity 2022.3 LTS 代码框架，包含 Runtime、Editor 工具、可选资源管线、通用启动场景、配置打表和 AI Skill 库。`Examples/Rendering` 提供可复现的正式渲染示例，`Tests` 提供验证用例。独立游戏 Demo、隔离测试工程和构建缓存不属于框架发布内容。
 
 ## 快速入口
 
 - [现状与快速开始](11_框架现状与快速开始.md)
 - [启动与业务模块](12_启动与业务模块骨架.md)
 - [UI 窗口与组件](13_UI窗口与组件接入.md)
+- [渲染服务接入与验证](27_渲染服务接入与验证.md)
+- [渲染巡检与诊断面板](26_渲染巡检与诊断面板.md)
+- [移动端渲染性能预算](28_移动端渲染性能预算.md)
+- [Shader 变体收集与预热](28_Shader变体收集与预热.md)
+- [场景光照与几何审计](28_场景光照与几何审计.md)
+- [VFX 高级编排](29_VFX高级编排.md)
 - [资源与构建](14_资源接入与构建验收.md)
 - [网络接入](15_网络与业务服务接入.md)
 - [编辑器工具](16_编辑器与诊断工具.md)
@@ -18,6 +24,8 @@ Nova 是一个 Unity 2022.3 LTS 代码框架，包含 Runtime、Editor 工具、
 ## 目录边界
 
 Assets/Nova/Runtime 是运行时代码，Assets/Nova/Editor 是编辑器工具，Assets/Nova/Skills 是随包分发的 Agent 指引，Assets/Nova/Knowledge 是生成的 API、调用图和 Skill 清单。项目根目录 Tools 放置打表和发布辅助工具。首次导入由 Unity 生成 Library，它不应提交到 Git。
+
+渲染服务的 Agent 操作用法见 [nova-rendering Skill](../Skills/nova-rendering/SKILL.md)。Nova.Framework 核心渲染 API 可用于 Built-in。URP 支持由独立适配程序集提供，需同时安装对应 Unity URP 包并导入可选适配器。未导入适配器时，EnvironmentService 保留环境光、雾和灯光功能，URP 专属效果不可用。
 
 ## 首次使用
 

@@ -1,0 +1,12 @@
+{
+  "name": "Nova.Rendering.HDRP",
+  "rootNamespace": "Nova.Framework.Rendering.HDRP",
+  "references": ["Nova.Framework", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.HighDefinition.Runtime"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "autoReferenced": true,
+  "defineConstraints": ["NOVA_HDRP_14"],
+  "versionDefines": [{"name": "com.unity.render-pipelines.high-definition", "expression": "[14.0.0,15.0.0)", "define": "NOVA_HDRP_14"}],
+  "noEngineReferences": false
+}

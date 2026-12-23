@@ -1,0 +1,25 @@
+{
+    "name": "Nova.Rendering.Timeline",
+    "rootNamespace": "Nova.Framework.Rendering.Timeline",
+    "references": [
+        "Nova.Framework",
+        "Unity.Timeline"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "NOVA_TIMELINE_1_7_OR_NEWER"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.timeline",
+            "expression": "[1.7.0,1.8.0)",
+            "define": "NOVA_TIMELINE_1_7_OR_NEWER"
+        }
+    ],
+    "noEngineReferences": false
+}

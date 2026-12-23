@@ -218,7 +218,8 @@ namespace Nova.Editor.Build
 
             Directory.CreateDirectory(stagingDir);
 
-            var options = BuildAssetBundleOptions.ChunkBasedCompression;
+            var options = BuildAssetBundleOptions.ChunkBasedCompression |
+                          BuildAssetBundleOptions.AppendHashToAssetBundleName;
 
             var manifest = BuildPipeline.BuildAssetBundles(stagingDir, builds.ToArray(), options, target);
             if (manifest == null)
@@ -242,26 +243,35 @@ namespace Nova.Editor.Build
             CleanOutputDir(stagingDir);
 
             // ── 5. 生成清单 + Catalog ────────────────────────────
-            var bundleEntries = new List<BundleManifestEntry>();
-            foreach (var name in manifest.GetAllAssetBundles())
+            var builtNames = manifest.GetAllAssetBundles();
+            var logicalNamesByBuiltFileName = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var baseName in logicalNamesByFileName)
             {
-                var logicalName = logicalNamesByFileName.TryGetValue(name, out var mappedName)
+                var builtName = BundleFileNameUtility.ResolveBuiltFileName(baseName.Key, builtNames);
+                logicalNamesByBuiltFileName.Add(builtName, baseName.Value);
+            }
+
+            var bundleEntries = new List<BundleManifestEntry>();
+            foreach (var name in builtNames)
+            {
+                var sourceBundleName = logicalNamesByBuiltFileName.TryGetValue(name, out var mappedName)
                     ? mappedName
                     : name;
                 var file = Path.Combine(outDir, name);
                 bundleEntries.Add(new BundleManifestEntry
                 {
                     name = name,
+                    logicalName = BundleFileNameUtility.ForAssetBundle(sourceBundleName),
                     hash = manifest.GetAssetBundleHash(name).ToString(),
                     size = File.Exists(file) ? new FileInfo(file).Length : 0,
                     crc = File.Exists(file) ? Crc32(file) : 0,
                     sha256 = File.Exists(file) ? Nova.Framework.Assets.AssetBundleIntegrity.Sha256File(file) : null,
                     deps = (manifest.GetAllDependencies(name) ?? Array.Empty<string>())
                         .OrderBy(dependency => dependency, StringComparer.Ordinal).ToArray(),
-                    assets = bundleAssets.TryGetValue(logicalName, out var list)
+                    assets = bundleAssets.TryGetValue(sourceBundleName, out var list)
                         ? list.OrderBy(asset => asset, StringComparer.Ordinal).ToArray()
                         : Array.Empty<string>(),
-                    inFirstBundle = rules.firstBundle.Contains(logicalName),
+                    inFirstBundle = rules.firstBundle.Contains(sourceBundleName),
                 });
             }
 
@@ -286,6 +296,7 @@ namespace Nova.Editor.Build
             catalog.bundles = bundleEntries.Select(b => new Nova.Framework.Assets.AssetBundleCatalog.BundleDesc
             {
                 name = b.name,
+                logicalName = b.logicalName,
                 deps = b.deps,
                 hash = b.hash,
                 size = b.size,
@@ -297,7 +308,8 @@ namespace Nova.Editor.Build
                 .SelectMany(kv => kv.Value.Select(asset => new Nova.Framework.Assets.AssetBundleCatalog.AssetDesc
                 {
                     key = asset,
-                    bundle = BundleFileNameUtility.ForAssetBundle(kv.Key),
+                    bundle = BundleFileNameUtility.ResolveBuiltFileName(
+                        BundleFileNameUtility.ForAssetBundle(kv.Key), builtNames),
                     asset = asset,
                 }))
                 .OrderBy(asset => asset.key, StringComparer.Ordinal)
@@ -751,6 +763,7 @@ namespace Nova.Editor.Build
     public sealed class BundleManifestEntry
     {
         public string name;
+        public string logicalName;
         public string hash;
         public long size;
         public uint crc;

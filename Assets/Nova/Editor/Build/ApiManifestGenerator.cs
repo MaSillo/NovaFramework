@@ -346,6 +346,10 @@ namespace Nova.Editor.Build
                 // 可选参数直接省略，示例更短且必定合法
                 if (p.HasDefaultValue) return null;
 
+                // out/ref 参数不能用普通占位值。out discard 在 Unity C# 版本中可编译，
+                // 也避免生成示例依赖额外的局部变量声明。
+                if (p.IsOut || p.ParameterType.IsByRef) return "out _";
+
                 var n = p.ParameterType.Name;
 
                 if (n == "String") return "\"example\"";
@@ -354,6 +358,7 @@ namespace Nova.Editor.Build
                 if (n == "Boolean") return "false";
                 if (n == "CancellationToken") return "ct";
                 if (p.ParameterType.IsEnum) return p.ParameterType.Name + "." + Enum.GetNames(p.ParameterType)[0];
+                if (p.ParameterType.IsValueType) return "default";
 
                 return "null";
             }).Where(a => a != null).ToList();

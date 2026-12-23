@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "generatedAt": "2026-12-22T03:16:14.8255859Z",
+  "generatedAt": "2026-12-23T10:55:39.8693357Z",
   "unityVersion": "2022.3.62f3c1",
   "windows": [
     {
@@ -225,7 +225,7 @@
       "stability": "Stable",
       "preconditions": [],
       "callers": [],
-      "example": "NovaAssets.TryRollbackToVersion(\"example\", null);"
+      "example": "NovaAssets.TryRollbackToVersion(\"example\", out _);"
     },
     {
       "name": "UpdateAsync",
@@ -270,6 +270,17 @@
       "preconditions": [],
       "callers": ["BusinessServicesBootStep"],
       "example": "await svc_PopupManager.ShowNowAsync(\"example\");"
+    },
+    {
+      "name": "Push",
+      "owner": "PostFxService",
+      "summary": "向相机添加一个可加权、可释放的临时后处理贡献",
+      "parameters": "Camera camera, PostFxOptions options, Single weight",
+      "returns": "PostFxHandle",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["RenderingBootStep"],
+      "example": "svc_PostFxService.Push(null, default);"
     },
     {
       "name": "Bind",
@@ -358,6 +369,336 @@
       "preconditions": ["GameBootstrap 启动完成（IsBooted=true）后调用"],
       "callers": ["UIWindowBase", "UiBootStep"],
       "example": "svc_UIManager.Open(\"example\");"
+    },
+    {
+      "name": "DisablePlayOnAwake",
+      "owner": "VfxHandle",
+      "summary": "关闭当前特效所有粒子系统的 Play On Awake",
+      "parameters": "",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.DisablePlayOnAwake();"
+    },
+    {
+      "name": "GetMaterialInstance",
+      "owner": "VfxHandle",
+      "summary": "获取特效材质槽的独立材质副本；副本由句柄在归还时销毁",
+      "parameters": "Renderer renderer, Int32 materialIndex",
+      "returns": "Material",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.GetMaterialInstance(null);"
+    },
+    {
+      "name": "Own",
+      "owner": "VfxHandle",
+      "summary": "把临时资源交给特效句柄统一销毁",
+      "parameters": "IDisposable resource",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.Own(null);"
+    },
+    {
+      "name": "PushPostFx",
+      "owner": "VfxHandle",
+      "summary": "把临时相机后处理绑定到当前特效生命周期",
+      "parameters": "IPostFxService service, Camera camera, PostFxOptions options, Single weight",
+      "returns": "PostFxHandle",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.PushPostFx(null, null, default);"
+    },
+    {
+      "name": "Replay",
+      "owner": "VfxHandle",
+      "summary": "重新播放当前特效句柄",
+      "parameters": "",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.Replay();"
+    },
+    {
+      "name": "ResetScale",
+      "owner": "VfxHandle",
+      "summary": "恢复特效 prefab 原始根节点和粒子 Renderer 缩放",
+      "parameters": "",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.ResetScale();"
+    },
+    {
+      "name": "SetActive",
+      "owner": "VfxHandle",
+      "summary": "启用时重播特效，禁用时停止并归还对象池",
+      "parameters": "Boolean active",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.SetActive(false);"
+    },
+    {
+      "name": "SetEffectActive",
+      "owner": "VfxHandle",
+      "summary": "只切换特效 GameObject 激活状态并保留句柄和资源",
+      "parameters": "Boolean active",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.SetEffectActive(false);"
+    },
+    {
+      "name": "SetLocalPosition",
+      "owner": "VfxHandle",
+      "summary": "设置当前特效 localPosition",
+      "parameters": "Vector3 position",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.SetLocalPosition(default);"
+    },
+    {
+      "name": "SetLocalRotation",
+      "owner": "VfxHandle",
+      "summary": "设置当前特效 localRotation",
+      "parameters": "Quaternion rotation",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.SetLocalRotation(default);"
+    },
+    {
+      "name": "SetMaterialAsync",
+      "owner": "VfxHandle",
+      "summary": "通过 Nova 资源 key 异步替换特效 Renderer 材质槽，并在句柄结束时释放",
+      "parameters": "Renderer renderer, Int32 materialIndex, String key, CancellationToken ct",
+      "returns": "UniTask`1",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "await svc_VfxHandle.SetMaterialAsync(null, 0, \"example\");"
+    },
+    {
+      "name": "SetParent",
+      "owner": "VfxHandle",
+      "summary": "设置当前特效父节点并可选择保持世界坐标",
+      "parameters": "Transform parent, Boolean worldPositionStays",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.SetParent(null);"
+    },
+    {
+      "name": "SetParticleMaskInteraction",
+      "owner": "VfxHandle",
+      "summary": "设置当前特效粒子 Renderer 的 SpriteMaskInteraction",
+      "parameters": "SpriteMaskInteraction interaction",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.SetParticleMaskInteraction(SpriteMaskInteraction.None);"
+    },
+    {
+      "name": "SetPlaybackSpeed",
+      "owner": "VfxHandle",
+      "summary": "设置当前特效粒子播放速度倍率",
+      "parameters": "Single speed",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.SetPlaybackSpeed(0f);"
+    },
+    {
+      "name": "SetRendererColor",
+      "owner": "VfxHandle",
+      "summary": "通过 MaterialPropertyBlock 设置特效 Renderer 颜色",
+      "parameters": "Renderer renderer, Int32 property, Color color",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.SetRendererColor(null, 0, default);"
+    },
+    {
+      "name": "SetRendererColor",
+      "owner": "VfxHandle",
+      "summary": "通过 MaterialPropertyBlock 设置特效指定材质槽颜色",
+      "parameters": "Renderer renderer, Int32 materialIndex, Int32 property, Color color",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.SetRendererColor(null, 0, 0, default);"
+    },
+    {
+      "name": "SetRendererFloat",
+      "owner": "VfxHandle",
+      "summary": "通过 MaterialPropertyBlock 设置特效 Renderer 浮点属性",
+      "parameters": "Renderer renderer, Int32 property, Single value",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.SetRendererFloat(null, 0, 0f);"
+    },
+    {
+      "name": "SetRendererFloat",
+      "owner": "VfxHandle",
+      "summary": "通过 MaterialPropertyBlock 设置特效指定材质槽浮点属性",
+      "parameters": "Renderer renderer, Int32 materialIndex, Int32 property, Single value",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.SetRendererFloat(null, 0, 0, 0f);"
+    },
+    {
+      "name": "SetScale",
+      "owner": "VfxHandle",
+      "summary": "设置特效根节点或粒子 Renderer 的缩放覆盖",
+      "parameters": "Vector3 scale, VfxScaleMode mode",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.SetScale(default);"
+    },
+    {
+      "name": "SetSortingOrder",
+      "owner": "VfxHandle",
+      "summary": "设置特效内部 SortingGroup 的排序序号",
+      "parameters": "Int32 sortingOrder",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.SetSortingOrder(0);"
+    },
+    {
+      "name": "SetTransformScale",
+      "owner": "VfxHandle",
+      "summary": "直接设置特效根节点 localScale",
+      "parameters": "Vector3 scale",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.SetTransformScale(default);"
+    },
+    {
+      "name": "Stop",
+      "owner": "VfxHandle",
+      "summary": "停止并归还当前特效；同时释放句柄拥有的材质和后处理资源",
+      "parameters": "",
+      "returns": "Boolean",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["VfxOrchestrator", "VfxService"],
+      "example": "svc_VfxHandle.Stop();"
+    },
+    {
+      "name": "PlayDelayedAsync",
+      "owner": "VfxOrchestrator",
+      "summary": "延迟播放一个特效，返回句柄由调用方负责销毁",
+      "parameters": "VfxPlayRequest request, Single delay, Action`1 onStarted, CancellationToken ct",
+      "returns": "UniTask`1",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["NovaVfxSequence"],
+      "example": "await svc_VfxOrchestrator.PlayDelayedAsync(default, 0f);"
+    },
+    {
+      "name": "PlayParallelAsync",
+      "owner": "VfxOrchestrator",
+      "summary": "并行播放多个特效，可选等待完成后自动释放句柄",
+      "parameters": "IEnumerable`1 requests, Boolean autoDispose, CancellationToken ct",
+      "returns": "UniTask`1",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["NovaVfxSequence"],
+      "example": "await svc_VfxOrchestrator.PlayParallelAsync(null);"
+    },
+    {
+      "name": "PlaySequenceAsync",
+      "owner": "VfxOrchestrator",
+      "summary": "按步骤串行播放特效，支持每步延迟、完成回调和自动释放",
+      "parameters": "IEnumerable`1 steps, Action`1 onFailed, CancellationToken ct",
+      "returns": "UniTask",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["NovaVfxSequence"],
+      "example": "await svc_VfxOrchestrator.PlaySequenceAsync(null);"
+    },
+    {
+      "name": "StopAll",
+      "owner": "VfxOrchestrator",
+      "summary": "取消当前编排器的待播放任务并停止其全部特效；随后可以重新播放",
+      "parameters": "",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["NovaVfxSequence"],
+      "example": "svc_VfxOrchestrator.StopAll();"
+    },
+    {
+      "name": "PlayAsync",
+      "owner": "VfxService",
+      "summary": "按资源 key 播放场景特效；返回句柄必须在功能结束时 Dispose",
+      "parameters": "String key, Vector3 position, Quaternion rotation, Transform parent, Single timeout, CancellationToken ct",
+      "returns": "UniTask`1",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["RenderingBootStep", "VfxHandle"],
+      "example": "await svc_VfxService.PlayAsync(\"example\", default, default);"
+    },
+    {
+      "name": "PlayAsync",
+      "owner": "VfxService",
+      "summary": "按资源 key 播放带选项的场景特效；句柄拥有 prefab、材质和后处理临时资源",
+      "parameters": "String key, Vector3 position, Quaternion rotation, Transform parent, VfxPlayOptions options, CancellationToken ct",
+      "returns": "UniTask`1",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["RenderingBootStep", "VfxHandle"],
+      "example": "await svc_VfxService.PlayAsync(\"example\", default, default, null, default);"
+    },
+    {
+      "name": "Tick",
+      "owner": "VfxService",
+      "summary": "推进特效超时和粒子完成回收；由 GameBootstrap 每帧调用一次",
+      "parameters": "Single deltaTime",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["RenderingBootStep", "VfxHandle"],
+      "example": "svc_VfxService.Tick(0f);"
+    },
+    {
+      "name": "Trim",
+      "owner": "VfxService",
+      "summary": "释放空闲特效实例及其 AssetBundle 句柄，不影响正在播放的特效",
+      "parameters": "",
+      "returns": "Void",
+      "stability": "Stable",
+      "preconditions": [],
+      "callers": ["RenderingBootStep", "VfxHandle"],
+      "example": "svc_VfxService.Trim();"
     }
   ],
   "modules": [

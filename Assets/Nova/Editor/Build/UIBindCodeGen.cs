@@ -222,6 +222,12 @@ namespace Nova.Editor.Build
         {
             var list = new List<PrefabNodes>();
 
+            // Some projects keep UI prefabs outside the optional Bundles folder.
+            // Avoid calling FindAssets with a missing search root, which emits a
+            // warning on every asset refresh and obscures real editor diagnostics.
+            if (!AssetDatabase.IsValidFolder("Assets/Bundles"))
+                return list;
+
             foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Bundles" }))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);

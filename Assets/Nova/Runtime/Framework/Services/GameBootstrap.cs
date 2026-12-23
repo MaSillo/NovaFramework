@@ -11,6 +11,8 @@ using Nova.Framework.Data;
 using Nova.Framework.Events;
 using Nova.Framework.Network;
 using Nova.Framework.UI;
+using Nova.Framework.Rendering;
+using UnityEngine.SceneManagement;
 using UnityEngine;
 
 namespace Nova.Framework.Services
@@ -86,6 +88,19 @@ namespace Nova.Framework.Services
         /// </summary>
         [SerializeField] private Language _defaultLanguage = Language.ChineseSimplified;
 
+        [Header("渲染（留空沿用项目画质）")]
+        [SerializeField] private NovaRenderProfile _renderProfile;
+        [SerializeField] private NovaRenderQualityTier _initialTier;
+        [SerializeField] private NovaEnvironmentProfile _environmentProfile;
+        [SerializeField] private Camera _worldCamera, _uiCamera, _fxCamera;
+        [SerializeField] private bool _renderOverlay;
+        [SerializeField] private bool _adaptiveRenderQuality;
+        private ICameraRigService _rig;
+        private IAdaptiveRenderService _adaptiveRender;
+        private IVfxService _vfx;
+        private IVisibilityService _visibility;
+        private RenderDiagnosticsService _diagnostics;
+
         [Header("诊断")]
         /// <summary>是否采集 Trace。关掉可省微小开销，排障时必须开。</summary>
         [SerializeField] private bool _traceEnabled = true;
@@ -103,6 +118,7 @@ namespace Nova.Framework.Services
         private readonly CancellationTokenSource _lifetimeCts = new CancellationTokenSource();
         private bool _booted;
         private bool _booting;
+        private bool _startupAborted;
 
         public UIManager UI => _ui;
         public IAssetService Assets { get; private set; }
@@ -164,6 +180,11 @@ namespace Nova.Framework.Services
             _ui?.Tick(Time.deltaTime);
             _timer?.Tick(Time.deltaTime);
             _modules?.Update(Time.deltaTime);
+            _rig?.Tick(Time.unscaledDeltaTime);
+            _adaptiveRender?.Sample(Time.unscaledDeltaTime);
+            _diagnostics?.Tick(Time.unscaledDeltaTime);
+            _vfx?.Tick(Time.deltaTime);
+            _visibility?.Tick(_rig?.WorldCamera);
 
             // 资源缓存检查点：清理到期条目 + 低内存主动回收。
             // 无待清理项时只是一次字典 Count 判断，可以放心每帧调。
@@ -173,12 +194,23 @@ namespace Nova.Framework.Services
         /// <summary>系统内存告警：立刻把延迟卸载的资源全部还回去。</summary>
         private void OnLowMemory()
         {
+            _vfx?.Trim();
             var released = NovaAssets.HandleLowMemory();
             _ = released;
         }
 
+        private void OnActiveSceneChanged(Scene previous, Scene next)
+        {
+            if (!_booted || _destroyed) return;
+            var camera = Camera.main;
+            if (camera) _rig.SetWorldCamera(camera);
+            var environment = _services.Resolve<IEnvironmentService>();
+            if (environment.ActiveProfile) environment.ApplyProfile(environment.ActiveProfile, _rig.WorldCamera);
+        }
+
         private void OnDestroy()
         {
+            SceneManager.activeSceneChanged -= OnActiveSceneChanged;
             _destroyed = true;
             _lifetimeCts.Cancel();
             UnityEngine.Application.lowMemory -= OnLowMemory;
@@ -202,7 +234,7 @@ namespace Nova.Framework.Services
         /// <summary>手动启动。可被测试或外部流程 await。</summary>
         public async UniTask BootAsync(CancellationToken ct = default)
         {
-            if (_booted || _booting) return;
+            if (_booted || _booting || _startupAborted) return;
 
             _booting = true;
             var startedAt = DateTime.UtcNow;
@@ -242,6 +274,18 @@ namespace Nova.Framework.Services
                     _services.RegisterNamed("timer", _timer);
 
                 Assets = _services.Resolve<IAssetService>();
+                _rig = _services.Resolve<ICameraRigService>();
+                _adaptiveRender = _services.Resolve<IAdaptiveRenderService>();
+                _visibility = _services.Resolve<IVisibilityService>();
+                _vfx = _services.Resolve<IVfxService>();
+                _diagnostics = _services.Resolve<RenderDiagnosticsService>();
+                if (_renderOverlay)
+                {
+                    var overlay = GetComponent<RenderDiagnosticsOverlay>();
+                    if (!overlay) overlay = gameObject.AddComponent<RenderDiagnosticsOverlay>();
+                    overlay.Bind(_diagnostics, _services.Resolve<IRenderService>());
+                }
+                SceneManager.activeSceneChanged += OnActiveSceneChanged;
                 _services.TryResolve<INovaApplication>(out var application);
                 Application = application;
 
@@ -271,6 +315,7 @@ namespace Nova.Framework.Services
             catch (OperationCanceledException)
             {
                 NovaLog.Warn(LogChannel.Boot, "boot.canceled");
+                AbortStartup();
             }
             catch (Exception ex)
             {
@@ -349,6 +394,9 @@ namespace Nova.Framework.Services
                     _downloadConcurrency,
                     _downloadLimitKbPerSecond,
                     new Progress<float>(p => UpdateProgress = p)))
+                .Add(new RenderingBootStep(_renderProfile, _initialTier, _environmentProfile,
+                    _worldCamera, _uiCamera, _fxCamera, Debug.isDebugBuild || _renderOverlay,
+                    _adaptiveRenderQuality))
                 .Add(new NetworkBootStep(_networkMode, _serverEndpoint, _connectOnBoot))
                 .Add(new DataBootStep(_loadDataOnBoot));
 
@@ -397,7 +445,40 @@ namespace Nova.Framework.Services
                     new[] { new LogField("report", result.Report()) });
             }
 
-            OnBootFailed?.Invoke(reason);
+            try
+            {
+                OnBootFailed?.Invoke(reason);
+            }
+            catch (Exception callbackError)
+            {
+                NovaLog.SafeError(LogChannel.Boot, "boot.failed.callback",
+                    ("error", callbackError.Message));
+            }
+            finally
+            {
+                AbortStartup();
+            }
+        }
+
+        private void AbortStartup()
+        {
+            _startupAborted = true;
+            _booted = false;
+            SceneManager.activeSceneChanged -= OnActiveSceneChanged;
+            UnityEngine.Application.lowMemory -= OnLowMemory;
+            _ui = null;
+            _timer = null;
+            _modules = null;
+            _rig = null;
+            _adaptiveRender = null;
+            _vfx = null;
+            _visibility = null;
+            _diagnostics = null;
+            Assets = null;
+            Data = null;
+            Application = null;
+            DisposeServices();
+            RestoreLogging();
         }
 
         /// <summary>关闭启动时打开的开始界面，可直接绑定到 UGUI Button.onClick。</summary>

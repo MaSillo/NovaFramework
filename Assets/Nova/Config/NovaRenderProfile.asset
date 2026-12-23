@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f2d0c6c31e214995b5025ccde478e4ff, type: 3}
+  m_Name: NovaRenderProfile
+  m_EditorClassIdentifier:
+  _low:
+    _targetFrameRate: 30
+    _vSyncCount: 0
+    _antiAliasing: 0
+    _shadows: 0
+    _shadowDistance: 15
+    _shadowCascades: 0
+    _lodBias: 0.65
+    _maximumLodLevel: 1
+    _allowHdr: 0
+    _enableDynamicResolution: 1
+    _renderScale: 0.75
+    _segmentBudget: 12
+    _visibilityDistance: 75
+    _instanceBudget: 512
+  _medium:
+    _targetFrameRate: 60
+    _vSyncCount: 0
+    _antiAliasing: 2
+    _shadows: 1
+    _shadowDistance: 35
+    _shadowCascades: 2
+    _lodBias: 1
+    _maximumLodLevel: 0
+    _allowHdr: 0
+    _enableDynamicResolution: 0
+    _renderScale: 1
+    _segmentBudget: 24
+    _visibilityDistance: 120
+    _instanceBudget: 2048
+  _high:
+    _targetFrameRate: 60
+    _vSyncCount: 1
+    _antiAliasing: 4
+    _shadows: 2
+    _shadowDistance: 70
+    _shadowCascades: 4
+    _lodBias: 1.5
+    _maximumLodLevel: 0
+    _allowHdr: 1
+    _enableDynamicResolution: 0
+    _renderScale: 1
+    _segmentBudget: 48
+    _visibilityDistance: 200
+    _instanceBudget: 4096
+  _mediumMemoryMb: 4096
+  _highMemoryMb: 8192
+  _mediumCpuCores: 4
+  _highCpuCores: 8

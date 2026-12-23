@@ -98,6 +98,20 @@ Player entries use the active Unity build target and report a mismatch when anot
 | `Nova/AI/Spec → Generate All (Overwrite Generated)` | Rebuilds generated windows | Review generated changes and back up modified outputs before overwriting. |
 | `Nova/AI/WMFlow Subset` | Opens the NovaFlow Editor window for saving, loading, previewing, and executing a supported workflow graph | Preview shows planned actions. Execute asks for confirmation and can build AssetBundles and a Player for the active target. |
 
+## Rendering workflows
+
+| Menu path | Purpose and output | Practical notes |
+|---|---|---|
+| `Nova/Rendering/Create VFX Sample Assets` | Regenerates pulse texture, material, effect and launcher prefabs under `Assets/Nova/Examples/Rendering/Vfx` | Replaces these generated sample assets and their AB labels. Keep customized effects in a project-owned location. Leaves the open scene unchanged. |
+| `Nova/Rendering/Create VFX Sequence Sample` | Generates `NovaVfxSequenceLauncher.prefab` with two sequential cues | Create the pulse sample first. Mount the prefab in a scene with the shared Nova bootstrap. Replaces the generated sequence prefab. |
+| `Nova/Rendering/Collect VFX Shader Variants` | Rebuilds the pipeline-specific generated SVC under `Assets/Nova/Generated/Rendering/ShaderVariants` | Reads prefab material keyword states. Keep additional hand-authored combinations in a separate SVC. Assign AB ownership or Player preload inclusion in the project. |
+| `Nova/Rendering/Audit VFX Shader Variant Coverage` | Compares inferred prefab material variants against the generated SVC | Read-only coverage check. Dynamic keywords, Player stripping and GPU compilation require further verification. |
+| `Nova/Rendering/Audit Mobile Performance Budgets` | Writes `Library/Nova/rendering-budget-audit.json` for enabled build scenes | Reads `NovaRenderBudgetProfile`. Static geometry and transparent-renderer estimates are subject to the documented counting limits. Optional build failure is controlled by the profile. |
+| `Nova/Rendering/Audit Active Scene Lighting (Mobile Budget)` | Writes `Library/Nova/scene-lighting-audit.json` for probes, lightmaps, LOD and occlusion | Does not bake, save or repair the scene. Loaded Unity lightmap and occlusion data can depend on additive scene composition. |
+| `Nova/Rendering/Audit Active Scene`, `Nova/Rendering/Audit Selection`, `Nova/Rendering/Audit Startup Scene` | Writes scene rendering findings to `Library/Nova/rendering-audit.json` | Reviews camera roles and overlapping masks, material references and other rendering settings. Intended camera composition needs project review. |
+| `Nova/Rendering/Audit Rendering Build Assets`, `Nova/Rendering/Audit Selected Rendering Assets` | Writes `Library/Nova/rendering-build-audit.json` for rendering dependencies and generated AB metadata | Inspect target, content version, Catalog and Manifest together. Editor labels alone do not prove runtime bundle inclusion. |
+| `Nova/Rendering/Self-Test URP Adapter` | Checks optional URP 14 leases, camera isolation and restoration | Requires the URP package and adapter. Editor policy checks need target-device image and performance acceptance. |
+
 ## Self-test and test-data commands
 
 | Menu path | Covered area | Output or cleanup behavior |

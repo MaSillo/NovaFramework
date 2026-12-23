@@ -1,0 +1,30 @@
+{
+    "name": "Nova.Tests.Rendering.PlayMode",
+    "rootNamespace": "Nova.Framework.Tests",
+    "references": [
+        "Nova.Framework",
+        "Nova.Rendering.Timeline",
+        "Unity.Timeline",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "NOVA_TIMELINE_1_7_OR_NEWER"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.timeline",
+            "expression": "[1.7.0,1.8.0)",
+            "define": "NOVA_TIMELINE_1_7_OR_NEWER"
+        }
+    ],
+    "noEngineReferences": false,
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}

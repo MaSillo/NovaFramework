@@ -9,6 +9,11 @@
 | [nova-data-tools](nova-data-tools/SKILL.md) | 使用 NovaDataTool 打表，读取 CSV、Excel 和 JSON，查询 GameSchame、刷新配置或校验唯一索引。 |
 | [nova-ui-mvc](nova-ui-mvc/SKILL.md) | 新增或调整 Nova 窗口，划分 Model、View 和 Presenter，处理 UIBind、窗口生命周期、层级和缓存。 |
 | [nova-components](nova-components/SKILL.md) | 选择、挂载和扩展 Nova 组件，设置滚动列表、按钮、Sprite 图集、渲染排序、资源句柄和检查器。 |
+| [nova-rendering](nova-rendering/SKILL.md) | 配置渲染档位、自适应质量、相机职责、运行时诊断、Mono 特效、VFX 材质与 AB 生命周期、临时后处理、可见性和环境效果，并预检渲染 AB 产物。 |
+| [nova-render-budget](nova-render-budget/SKILL.md) | 配置移动端渲染预算，审计构建场景与运行时指标，正确解读透明层级和几何估算。 |
+| [nova-scene-lighting](nova-scene-lighting/SKILL.md) | 检查 Reflection Probe、Light Probe、Lightmap、LOD、Occlusion Culling 和移动端灯光设置。 |
+| [nova-shader-variants](nova-shader-variants/SKILL.md) | 收集和审计 VFX ShaderVariantCollection，并在资源加载阶段分帧预热 Shader 变体。 |
+| [nova-vfx-orchestration](nova-vfx-orchestration/SKILL.md) | 编排 VFX 延迟、顺序和并行播放，配置 NovaVfxSequence 与 Timeline 轨道，处理取消、回调与统一释放。 |
 | [nova-tween](nova-tween/SKILL.md) | 在代码或 Inspector 中编排 nTween 动画，使用 LeanTween API，处理分组、序列和自动清理。 |
 | [nova-events](nova-events/SKILL.md) | 注册、派发和释放强类型事件、兼容字符串事件或局部 CEventDispatcher 事件。 |
 | [nova-networking](nova-networking/SKILL.md) | 配置 Nova 网络传输、消息路由、回环测试、心跳和重连，接入项目服务端。 |

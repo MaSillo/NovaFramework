@@ -37,9 +37,9 @@ namespace Nova.Framework.Assets
         private readonly Dictionary<string, BundleLoadState> _loading =
             new Dictionary<string, BundleLoadState>(StringComparer.Ordinal);
 
-        // Unity cannot keep two physical revisions with the same internal bundle
-        // name loaded at once. Serialize a request from bundle acquisition through
-        // LoadAsset so a newer revision cannot retire the bundle between those steps.
+        // Unity's internal bundle identity may differ from the hashed output filename in the
+        // Catalog. Serialize acquisition through LoadAsset by logical name so a revision cannot
+        // retire a same-name bundle between those steps.
         private readonly Dictionary<string, SemaphoreSlim> _assetLoadGates =
             new Dictionary<string, SemaphoreSlim>(StringComparer.OrdinalIgnoreCase);
 
@@ -75,7 +75,7 @@ namespace Nova.Framework.Assets
             public readonly UniTaskCompletionSource<bool> Completed = new UniTaskCompletionSource<bool>();
             public Exception Error;
             public bool WasCancelled;
-            public string BundleName;
+            public string LogicalName;
             public string CacheVersion;
         }
 
@@ -124,6 +124,7 @@ namespace Nova.Framework.Assets
                 bundles[source.name] = new AssetBundleCatalog.BundleDesc
                 {
                     name = source.name,
+                    logicalName = source.logicalName,
                     hash = source.hash,
                     size = source.size,
                     crc = source.crc,
@@ -198,6 +199,7 @@ namespace Nova.Framework.Assets
                 bundles[bundleIndex++] = new AssetBundleCatalog.BundleDesc
                 {
                     name = bundle.name,
+                    logicalName = bundle.logicalName,
                     deps = bundle.deps == null ? Array.Empty<string>() : (string[])bundle.deps.Clone(),
                     hash = bundle.hash,
                     size = bundle.size,
@@ -262,6 +264,7 @@ namespace Nova.Framework.Assets
             if (ReferenceEquals(left, right)) return true;
             if (left == null || right == null) return false;
             if (!string.Equals(left.name, right.name, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(left.LogicalName, right.LogicalName, StringComparison.OrdinalIgnoreCase) ||
                 !string.Equals(left.hash, right.hash, StringComparison.Ordinal) || left.size != right.size ||
                 left.crc != right.crc ||
                 !string.Equals(left.sha256, right.sha256, StringComparison.OrdinalIgnoreCase))
@@ -481,8 +484,11 @@ namespace Nova.Framework.Assets
                 throw new InvalidOperationException($"asset key not found in catalog: {key}");
 
             var generation = _loadGeneration;
-            if (!_assetLoadGates.TryGetValue(desc.bundle, out var gate))
-                _assetLoadGates[desc.bundle] = gate = new SemaphoreSlim(1, 1);
+            var logicalName = snapshot.Bundles.TryGetValue(desc.bundle, out var bundleDescription)
+                ? bundleDescription.LogicalName
+                : desc.bundle;
+            if (!_assetLoadGates.TryGetValue(logicalName, out var gate))
+                _assetLoadGates[logicalName] = gate = new SemaphoreSlim(1, 1);
             await gate.WaitAsync(ct);
             try
             {
@@ -507,6 +513,7 @@ namespace Nova.Framework.Assets
                     {
                         new LogField("key", normalizedKey),
                         new LogField("bundle", desc.bundle),
+                        new LogField("logicalName", logicalName),
                         new LogField("asset", desc.asset),
                         new LogField("revision", snapshot.Revision),
                     });
@@ -613,7 +620,7 @@ namespace Nova.Framework.Assets
                         throw new InvalidOperationException($"bundle not found in catalog: {bundleName}");
 
                     var state = new BundleLoadState();
-                    state.BundleName = desc.name;
+                    state.LogicalName = desc.LogicalName;
                     state.CacheVersion = snapshot.CacheVersion;
                     _loading[identity] = state;
                     var acquiredDependencies = new List<LoadedBundle>();
@@ -632,8 +639,8 @@ namespace Nova.Framework.Assets
                             }
                         }
 
-                        await WaitForConflictingLoadsAsync(desc.name, identity, ct, generation);
-                        RetireConflictingBundles(desc.name, identity);
+                        await WaitForConflictingLoadsAsync(desc.LogicalName, identity, ct, generation);
+                        RetireConflictingBundles(desc.LogicalName, identity);
 
                         loadResult = await LoadBundleAsync(bundleName, desc, snapshot.CacheVersion,
                             snapshot.RemoteRoot, ct);
@@ -720,7 +727,7 @@ namespace Nova.Framework.Assets
         }
 
         private async UniTask WaitForConflictingLoadsAsync(
-            string bundleName, string identity, CancellationToken ct, int generation)
+            string logicalName, string identity, CancellationToken ct, int generation)
         {
             while (true)
             {
@@ -728,7 +735,7 @@ namespace Nova.Framework.Assets
                 foreach (var pair in _loading)
                 {
                     if (string.Equals(pair.Key, identity, StringComparison.Ordinal)) continue;
-                    if (!string.Equals(pair.Value.BundleName, bundleName, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!string.Equals(pair.Value.LogicalName, logicalName, StringComparison.OrdinalIgnoreCase)) continue;
 
                     // Two revisions of the same physical bundle can reach this point
                     // in the same frame. Waiting on whichever entry happens to be
@@ -759,13 +766,13 @@ namespace Nova.Framework.Assets
             }
         }
 
-        private void RetireConflictingBundles(string bundleName, string identity)
+        private void RetireConflictingBundles(string logicalName, string identity)
         {
             List<string> retired = null;
             foreach (var pair in _loaded)
             {
                 if (string.Equals(pair.Key, identity, StringComparison.Ordinal) ||
-                    !string.Equals(pair.Value.Desc?.name, bundleName, StringComparison.OrdinalIgnoreCase))
+                    !string.Equals(pair.Value.Desc?.LogicalName, logicalName, StringComparison.OrdinalIgnoreCase))
                     continue;
                 (retired ??= new List<string>()).Add(pair.Key);
             }
@@ -777,19 +784,31 @@ namespace Nova.Framework.Assets
                 _loaded.Remove(oldIdentity);
                 try
                 {
-                    // Unity refuses to load a second revision containing the same asset
-                    // files. Unload(false) detaches the old bundle while existing handles
-                    // keep their already loaded Unity objects alive.
+                    // Catalog output names may include hashes, while Unity uses the logical
+                    // internal name. Unload(false) detaches the old physical revision while
+                    // existing references retain already loaded Unity objects.
                     oldEntry.Bundle.Unload(false);
+                    NovaLog.Info(LogChannel.Asset, "asset.ab.retired",
+                        new[]
+                        {
+                            new LogField("bundle", oldEntry.Desc?.name),
+                            new LogField("logicalName", logicalName),
+                            new LogField("revision", oldEntry.Identity),
+                        });
                 }
                 catch (Exception ex)
                 {
                     NovaLog.Warn(LogChannel.Asset, "asset.ab.retire_failed",
-                        new[] { new LogField("bundle", bundleName), new LogField("error", ex.Message) });
+                        new[]
+                        {
+                            new LogField("bundle", oldEntry.Desc?.name),
+                            new LogField("logicalName", logicalName),
+                            new LogField("error", ex.Message),
+                        });
                 }
                 finally
                 {
-                    TryDeleteTemporaryFile(oldEntry.TemporaryFilePath, bundleName);
+                    TryDeleteTemporaryFile(oldEntry.TemporaryFilePath, oldEntry.Desc?.name);
                 }
 
                 if (oldEntry.Dependencies == null) continue;

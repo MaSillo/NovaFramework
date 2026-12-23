@@ -22,7 +22,10 @@ namespace Nova.Framework.Assets
         [Serializable]
         public sealed class BundleDesc
         {
+            /// <summary>Physical output filename used for cache/CDN lookup. Hashes may be appended.</summary>
             public string name;
+            /// <summary>Unity's logical/internal bundle name before any output-file hash is appended.</summary>
+            public string logicalName;
             public string[] deps = Array.Empty<string>();
             public string hash;
             public long size;
@@ -32,6 +35,12 @@ namespace Nova.Framework.Assets
 
             /// <summary>Optional SHA-256 of the physical bundle file, lowercase hex.</summary>
             public string sha256;
+
+            /// <summary>
+            /// Unity internal bundle name. Older catalogs omit logicalName, in which case their
+            /// physical name remains the compatibility fallback.
+            /// </summary>
+            public string LogicalName => string.IsNullOrWhiteSpace(logicalName) ? name : logicalName;
         }
 
         [Serializable]

@@ -1,0 +1,8 @@
+{
+    "name": "Nova.Tests.RenderingBuildAudit",
+    "rootNamespace": "Nova.Framework.Tests",
+    "references": ["Nova.Editor", "Nova.Framework", "UniTask"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false,
+    "optionalUnityReferences": ["TestAssemblies"]
+}

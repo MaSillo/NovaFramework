@@ -357,6 +357,13 @@ MonoBehaviour:
   _serverEndpoint: 
   _connectOnBoot: 0
   _defaultLanguage: 0
+  _renderProfile: {fileID: 11400000, guid: f47e629e99074df7ad21a014787f805d, type: 2}
+  _initialTier: 0
+  _environmentProfile: {fileID: 0}
+  _worldCamera: {fileID: 299771706}
+  _uiCamera: {fileID: 0}
+  _fxCamera: {fileID: 0}
+  _renderOverlay: 0
   _traceEnabled: 1
 --- !u!4 &1101029045
 Transform:
