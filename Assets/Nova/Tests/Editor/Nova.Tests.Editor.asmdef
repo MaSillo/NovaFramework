@@ -2,6 +2,8 @@
     "name": "Nova.Tests.Editor",
     "rootNamespace": "Nova.Framework.Tests",
     "references": [
+        "Nova.Core",
+        "Nova.Editor",
         "Nova.Framework",
         "Nova.Components",
         "Nova.Rendering.Timeline",

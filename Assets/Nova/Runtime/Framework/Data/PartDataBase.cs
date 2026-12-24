@@ -9,7 +9,7 @@ namespace Nova.Framework.Data
     /// 数据分片基类。子类只需实现「怎么加载」和「怎么清空」，
     /// 懒加载、脏标记、重置策略由基类统一处理。
     ///
-    /// 在实现类上标记 [Part("key")]，由 PlayerStore 自动注册。
+    /// 在实现类上标记 [Part("key")]，应用通过 IPlayerPartRegistry 注册。
     /// </summary>
     public abstract class PartDataBase : IPartData
     {

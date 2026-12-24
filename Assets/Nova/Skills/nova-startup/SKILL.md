@@ -15,5 +15,6 @@ metadata:
 - `_startupWindow` 是已注册的窗口键。配置普通窗口和启动 Prefab 时，分别检查显示顺序和输入遮挡。无配置时不应依赖任何首窗。
 - `NetworkMode.Disabled` 可离线运行。项目通过 `INetworkSessionProtocol` 接入登录和心跳。`DataBootStep` 提供 [ISaveStore](../../Docs/23_版本化存档.md)。
 - 新增 `IBootStep` 时依据依赖选择 `BootStage`。阶段内遵循注册顺序。必要依赖失败才终止启动，可选资源失败应有诊断并释放已申请的句柄。
+- 启动前或执行中取消时，`BootPipeline.RunAsync` 会抛出 `OperationCanceledException`。检查 `boot.canceled` 和清理逻辑。重试应使用新的启动实例与服务容器，回归 `ApplicationLifecycleOrderingTests`。
 
 分别检查空配置、直接 Prefab、资源键加载失败和关闭后的资源回收。编辑器播放和目标平台 Player 的结果分开记录。

@@ -139,10 +139,12 @@ namespace Nova.Framework.Network
 
         /// <summary>是否把发出的字节自动回送给本端。模拟服务端时应设为 false。</summary>
         public bool AutoEcho { get; set; } = true;
+        internal bool Disabled { get; set; }
 
         public UniTask ConnectAsync(string endpoint, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
+            if (Disabled) throw new InvalidOperationException("network mode is disabled");
             IsConnected = true;
             SessionStarted?.Invoke();
             return UniTask.CompletedTask;
@@ -151,6 +153,7 @@ namespace Nova.Framework.Network
         public UniTask SendAsync(ReadOnlyMemory<byte> payload, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
+            if (Disabled) throw new InvalidOperationException("transport is not connected");
             var copy = payload.ToArray();
 
             Sent?.Invoke(copy);

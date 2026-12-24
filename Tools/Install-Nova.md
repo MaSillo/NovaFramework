@@ -17,7 +17,7 @@ Install-Nova.ps1 用于把 Nova 框架接入已有 Unity 项目。目标 Unity �
     .\Tools\Install-Nova.ps1 -ProjectPath 'D:\Games\MyGame' -Apply -IncludeMcp
     .\Tools\Install-Nova.ps1 -ProjectPath 'D:\Games\MyGame' -Apply -IncludeHybridClr
 
-UniTask 是 Nova Runtime 的必需本地包，安装时自动复制并加入 manifest。目标项目已有同名包时保留其版本。MCP 和 HybridCLR 只有显式开关才接入。
+UniTask 是 Nova Runtime 的必需本地包，安装时自动复制并加入 manifest。安装器也会补齐 UGUI、TextMeshPro、Newtonsoft JSON 和 Unity Test Framework 依赖。Nova 随包提供 EditMode 测试，因此 Test Framework 在接入时加入。目标项目已有同名包时保留其版本。MCP 和 HybridCLR 只有显式开关才接入。
 
 ## 复制内容
 

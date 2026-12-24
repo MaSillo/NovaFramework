@@ -1,8 +1,8 @@
 # Nova Framework
 
-**Unity 2022.3.62f3c1 · C# · 16 个 AI Skill · MIT**
+**Unity 2022.3.62f3c1 · C# · 21 个 AI Skill · MIT**
 
-[下载完整工程](https://github.com/MaSillo/NovaFramework/releases/latest) · [快速接入](快速接入.md) · [日常操作](操作文档.md) · [开发手册](Assets/Nova/Docs/README.md) · [Skill 索引](Assets/Nova/Skills/SKILL_INDEX.md)
+[下载完整工程](https://github.com/MaSillo/NovaFramework/releases/latest) · [快速接入](快速接入.md) · [日常操作](操作文档.md) · [开发手册](Assets/Nova/Docs/README.md) · [能力状态](Assets/Nova/Docs/30_框架能力状态与验收路线.md) · [Skill 索引](Assets/Nova/Skills/SKILL_INDEX.md)
 
 Nova Framework 是一套面向 Unity 开发者和 AI Agent 的游戏开发框架。你可以从一个能离线启动的空工程开始，接入自己的界面、玩法和资源。框架提供启动流程、可挂载的 Mono 组件、窗口管理、事件、动画、配置表、AssetBundle 和构建工具。工程不包含游戏 Demo。
 
@@ -16,6 +16,8 @@ Nova Framework 是一套面向 Unity 开发者和 AI Agent 的游戏开发框架
 4. 在 Console 确认 `[NovaProjectCheck] PASS` 后点击 Play。确认日志中有 `boot.complete`，Hierarchy 出现 `[UIRoot]`。默认没有业务首窗，画面空白属于预期行为。
 
 已有 Unity 工程请看[安装脚本说明](Tools/Install-Nova.md)。当前版本以完整工程发布，暂不支持通过 UPM 的 Git URL 一步安装。
+
+只想接入运行时代码时，可[导出本地 UPM 预览包](Assets/Nova/Docs/33_运行时包与迁移.md)。如需复现验证，可按[Android 资源更新验收](Assets/Nova/Docs/31_Android资源更新验收.md)、[TCP 重连联调](Assets/Nova/Docs/32_网络协议合同与本地联调.md)和[发布清单与灰度计划](Assets/Nova/Docs/22_发布清单签名与归档契约.md)分别操作。
 
 ## 核心能力
 
@@ -81,7 +83,7 @@ cd D:\Games\NovaFramework
 .\Tools\Install-Nova.ps1 -ProjectPath 'D:\Games\MyGame' -Apply
 ```
 
-安装脚本会复制 `Assets/Nova`、`Assets/Resources/Nova`、WebGL 持久化插件、配置表工具、第三方许可证和 UniTask 本地包。它会保留目标项目已有的 `ProjectSettings` 和包版本，并检查 Unity 锁文件、文件冲突和未声明的同名本地包。
+安装脚本会复制 `Assets/Nova`、`Assets/Resources/Nova`、WebGL 持久化插件、配置表工具、第三方许可证和 UniTask 本地包，并补齐 UGUI、TextMeshPro、Newtonsoft JSON 与 Unity Test Framework 依赖。它会保留目标项目已有的 `ProjectSettings` 和包版本，并检查 Unity 锁文件、文件冲突和未声明的同名本地包。
 
 MCP 和 HybridCLR 可按需启用。
 

@@ -1,10 +1,10 @@
 ﻿$ErrorActionPreference = 'Stop'
 $toolRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-$projectRoot = (Resolve-Path (Join-Path $toolRoot '..\..')).Path
-$build = Join-Path $toolRoot 'Build-NovaDataTool.bat'
-$exe = Join-Path $toolRoot 'bin\NovaDataTool.exe'
 $fixture = Join-Path $toolRoot 'Tests\Item.csv'
 $temp = Join-Path $env:TEMP ('NovaDataToolTest-' + [Guid]::NewGuid().ToString('N'))
+$scratch = Join-Path $temp 'NovaDataTool'
+$build = Join-Path $scratch 'Build-NovaDataTool.bat'
+$exe = Join-Path $scratch 'bin\NovaDataTool.exe'
 $codeOut = Join-Path $temp 'Code'
 $dataOut = Join-Path $temp 'Data'
 
@@ -83,6 +83,10 @@ function New-NovaWorkbookFixture([string]$Path) {
 }
 
 try {
+    [void][IO.Directory]::CreateDirectory($scratch)
+    foreach ($inputFile in 'Build-NovaDataTool.bat','打表.bat','Program.cs','WorkbookInput.cs','lib') {
+        Copy-Item -LiteralPath (Join-Path $toolRoot $inputFile) -Destination $scratch -Recurse
+    }
     & $build
     if ($LASTEXITCODE -ne 0) { throw "Tool build failed with exit code $LASTEXITCODE" }
     & $exe 打表 --input $fixture --code-out $codeOut --data-out $dataOut --namespace Nova.Tests.Generated.Config --filter c --encoding utf8 --unique-index
@@ -302,12 +306,16 @@ namespace Nova.Framework.Data {
     if ($LASTEXITCODE -ne 0 -or $usage[0] -notmatch 'NovaDataTool\.exe 打表 ') {
         throw 'CLI help did not advertise the Chinese command.'
     }
-    $launcher = Join-Path $toolRoot '打表.bat'
+    $launcher = Join-Path $scratch '打表.bat'
     & $launcher --input $fixture --code-out $codeOut --data-out $dataOut --validate-only
     if ($LASTEXITCODE -ne 0) { throw 'The Chinese batch entry failed.' }
 
     Write-Output 'PASS NovaDataTool 打表, compatibility generate, Unity fixture parity, JSON, arrays, C# compile, unique indexes, repeated and failed refresh, manifest cleanup, input list, XLSX priority and CSV fallback.'
 }
 finally {
-    if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }
+    if (Test-Path -LiteralPath $temp) {
+        $resolved = (Resolve-Path -LiteralPath $temp).Path
+        if ((Split-Path $resolved -Parent) -ne (Resolve-Path $env:TEMP).Path) { throw "Unexpected test path: $resolved" }
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
 }

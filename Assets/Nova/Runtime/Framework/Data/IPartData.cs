@@ -19,7 +19,7 @@ namespace Nova.Framework.Data
 
     /// <summary>
     /// 数据分片契约。使用 Part 特性声明分片，由 PlayerStore 按需加载。
-    /// 新增玩法只需新增一个实现类，不改任何注册表。
+    /// 业务分片通过 IPlayerPartRegistry 显式注册。
     /// </summary>
     public interface IPartData
     {
@@ -36,7 +36,7 @@ namespace Nova.Framework.Data
         void Clear();
     }
 
-    /// <summary>标记一个数据分片。PlayerStore 会扫描程序集自动注册。</summary>
+    /// <summary>声明分片键。默认启动流程仅扫描 PlayerStore 所在程序集。</summary>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
     public sealed class PartAttribute : Attribute
     {

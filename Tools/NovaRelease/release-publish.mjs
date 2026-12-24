@@ -327,6 +327,8 @@ function archiveRelease(options) {
       contentVersion: manifest.contentVersion,
       manifestSha256: signature.manifestSha256,
       signatureKeyId: signature.keyId,
+      manifestFile: path.basename(manifestPath),
+      signatureFile: path.basename(signaturePath),
       createdAtUtc: new Date().toISOString(),
       files,
     };
@@ -353,13 +355,71 @@ function archiveRelease(options) {
   }
 }
 
+// Revalidate archived bytes, including the signed inventory. Never trust an
+// unsigned archive-record.json as a list of files to distribute.
+function readRelease(archive, trustedKeys) {
+  const record = readJson(path.join(archive, 'archive-record.json'), 'Archive record');
+  const metadata = path.join(archive, 'release-metadata');
+  for (const field of ['manifestFile', 'signatureFile']) {
+    const name = normalizeRelativeArtifactPath(record[field], field);
+    if (name.includes('/')) fail('Expected a metadata file name.');
+  }
+  const manifestFile = resolveArtifactPath(metadata, record.manifestFile, 'manifestFile');
+  const signatureFile = resolveArtifactPath(metadata, record.signatureFile, 'signatureFile');
+  const signature = verifyDetachedSignature(manifestFile, signatureFile, trustedKeys);
+  const m = verifyManifestInventory(manifestFile, path.join(archive, 'player'), path.join(archive, 'content'));
+  if (record.schemaVersion !== 1 || record.signatureKeyId !== signature.keyId ||
+      record.manifestSha256 !== signature.manifestSha256 ||
+      ['releaseId', 'buildTarget', 'contentVersion'].some(k => record[k] !== m[k]))
+    fail('Archive record disagrees with the signed release.');
+  if (m.developmentBuild === true) fail('Cannot promote a development build.');
+  const prefix = ['releaseId', 'buildTarget', 'contentVersion'].map(k => validateSegment(m[k], k)).join('/');
+  const files = [];
+  const publish = (dir, item) => {
+    const name = dir + '/' + normalizeRelativeArtifactPath(item.path, 'release');
+    files.push({ path: name, size: item.size, sha256: item.sha256 });
+  };
+  for (const entry of m.playerFiles) publish('player', entry);
+  if (m.assetBundlesIncluded) {
+    publish('content', { path: m.catalogPath, size: m.catalogSize, sha256: m.catalogSha256 });
+    for (const entry of [...m.bundles, ...m.hotUpdateAssemblies, ...m.aotMetadataAssemblies]) publish('content', entry);
+  }
+  if (new Set(files.map(f => f.path.toLowerCase())).size !== files.length) fail('Duplicate release file path.');
+  return { prefix, platform: m.platform, appVersion: m.appVersion, contentVersion: m.contentVersion,
+    manifestSha256: signature.manifestSha256, keyId: signature.keyId, files };
+}
+
+function planRollout(options) {
+  const keys = required(options, 'trusted-keys');
+  const channel = validateSegment(required(options, 'channel'), 'channel');
+  const share = required(options, 'percent');
+  if (!/^\d{1,3}$/.test(share)) fail('Expected an integer percent.');
+  const percent = Number(share);
+  if (!Number.isInteger(percent) || percent < 0 || percent > 100) fail('Expected percent from 0 to 100.');
+  const candidate = readRelease(required(options, 'candidate'), keys);
+  const previous = options.values.has('previous') ? readRelease(required(options, 'previous'), keys) : null;
+  if (!previous && percent !== 100) fail('A previous release is required for staged rollout or rollback.');
+  if (previous && (candidate.platform !== previous.platform || candidate.appVersion !== previous.appVersion))
+    fail('Rollout requires the same platform and app version.');
+  if (previous && candidate.contentVersion === previous.contentVersion)
+    fail('Publish changed content under a different content version.');
+  return { schemaVersion: 1, channel, candidatePercent: percent, previousPercent: 100 - percent,
+    candidate, previous };
+}
+
 function printHelp() {
+  process.stdout.write('  plan-rollout --candidate <archive> [--previous <archive>] --trusted-keys <json> --channel <id> --percent <0..100> --output <new file>\n');
   process.stdout.write(`Nova release publishing helper\n\nCommands\n  prepare-signature --manifest <path> --key-id <id> --output <path>\n  write-envelope --manifest <path> --key-id <id> --raw-signature <path> --output <path>\n  verify-archive --manifest <path> --signature <path> --trusted-keys <json> --player-root <path> --archive-root <path> [--content-root <path>] [--include <path> ...]\n\nThe signing input is the exact manifest bytes prefixed with NOVA-PLAYER-RELEASE\0v1\0, algorithm, and keyId. The private key is never accepted by this tool.\n`);
 }
 
 export function run(argv) {
   const options = parseArgs(argv);
   if (options.command === 'help') return printHelp();
+  if (options.command === 'plan-rollout') {
+    const plan = planRollout(options);
+    atomicWriteNew(required(options, 'output'), JSON.stringify(plan, null, 2) + '\n');
+    return;
+  }
   if (options.command === 'prepare-signature') {
     const manifestBytes = fs.readFileSync(required(options, 'manifest'));
     const input = signatureInput(manifestBytes, required(options, 'key-id'));

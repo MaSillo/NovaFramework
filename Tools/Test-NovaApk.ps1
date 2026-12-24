@@ -82,7 +82,18 @@ try {
         if ($manifest -cnotmatch ('(?m)^\s*Name: '+[regex]::Escape($name)+'\s*$')) {
             throw "Not in Android.manifest: $name"
         }
-        $data = Read-PackageText "assets/AB/$name.manifest"
+        # Catalog filenames include a content hash while Unity's native manifest
+        # is keyed by the logical bundle name written into the AssetBundleManifest.
+        # logicalName is optional in catalogs generated before the physical and
+        # Unity-internal bundle names were separated. PowerShell strict mode makes
+        # direct access to a missing JSON property an error, so inspect the property.
+        $logicalNameProperty = $item.PSObject.Properties['logicalName']
+        $manifestName = if ($logicalNameProperty -and ![string]::IsNullOrWhiteSpace([string]$logicalNameProperty.Value)) {
+            [string]$logicalNameProperty.Value
+        } else {
+            $name
+        }
+        $data = Read-PackageText "assets/AB/$manifestName.manifest"
         # Unity Hash128 and SHA256 are different. Check Hash128 against the Unity manifest.
         if ($data -notmatch 'AssetFileHash:\s+serializedVersion: \d+\s+Hash: ([a-f0-9]{32})' -or
                 $Matches[1] -ne $item.hash) { throw "Catalog hash mismatch: $name" }
@@ -104,7 +115,15 @@ try {
     "PASS Android catalog: $($bundles.Count) bundles, $($assets.Count) assets"
     if ($AndroidBundleDir) {
         $files = @('Android','Android.manifest','AssetBundleCatalog.json')
-        foreach ($name in $bundles.Keys) { $files += @($name, "$name.manifest") }
+        foreach ($item in $catalog.bundles) {
+            $logicalNameProperty = $item.PSObject.Properties['logicalName']
+            $manifestName = if ($logicalNameProperty -and ![string]::IsNullOrWhiteSpace([string]$logicalNameProperty.Value)) {
+                [string]$logicalNameProperty.Value
+            } else {
+                [string]$item.name
+            }
+            $files += @([string]$item.name, "$manifestName.manifest")
+        }
         foreach ($file in $files) {
             $sourceHash = (Get-FileHash -LiteralPath (Join-Path $AndroidBundleDir $file) -Algorithm SHA256).Hash
             if ((Get-PackageHash "assets/AB/$file") -ne $sourceHash) { throw "SHA256 mismatch: $file" }

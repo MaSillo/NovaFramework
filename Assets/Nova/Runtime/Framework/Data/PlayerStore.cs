@@ -11,8 +11,18 @@ using Nova.Framework.Events;
 namespace Nova.Framework.Data
 {
     /// <summary>
+    /// 应用在 INovaApplication.Register 中显式登记业务分片。
+    /// 与 IPlayerStore 共用同一仓库，注册后由模块按需加载。
+    /// </summary>
+    public interface IPlayerPartRegistry
+    {
+        void Register(IPartData part);
+        void Register<T>() where T : class, IPartData, new();
+    }
+
+    /// <summary>
     /// 玩家数据统一入口。
-    /// 1. Part 通过 [Part("key")] 特性自动发现，新增玩法只加一个类，不改注册表。
+    /// 1. 框架内分片通过 [Part("key")] 扫描，应用分片通过 IPlayerPartRegistry 注册。
     /// 2. 懒加载：没被访问的 Part 不加载，减少登录耗时。
     /// 3. 脏标记合并：一次网络包改 10 处数据，只触发 1 次 UI 刷新事件。
     /// 4. 重置策略显式声明，未声明默认 Full。
@@ -43,7 +53,7 @@ namespace Nova.Framework.Data
         int LoadedCount { get; }
     }
 
-    public sealed class PlayerStore : IPlayerStore, IDisposable
+    public sealed class PlayerStore : IPlayerStore, IPlayerPartRegistry, IDisposable
     {
         private readonly IEventBus _events;
         private readonly Dictionary<Type, IPartData> _parts = new Dictionary<Type, IPartData>();
@@ -72,6 +82,7 @@ namespace Nova.Framework.Data
 
         public void Register(IPartData part)
         {
+            if (_disposed) throw new ObjectDisposedException(nameof(PlayerStore));
             if (part == null) throw new ArgumentNullException(nameof(part));
 
             var type = part.GetType();

@@ -78,4 +78,8 @@ Run the helper tests with `node --test Tools/NovaRelease/release-publish.test.mj
 
 ## Current implementation boundary
 
+Run `plan-rollout` against the two verified archives as described in the [release contract](../../Docs/22_发布清单签名与归档契约.md). Keep the same candidate and previous paths when generating a 0 percent rollback. Treat the output as a local review plan. Record the unsigned plan, signed archive verification and actual traffic change separately.
+
+For Android run the [isolated Player check](../../Docs/31_Android资源更新验收.md) on a new working copy. Verify the HTTP 206 offsets, rejected signature, corrupt payload, missing Bundle, unchanged V2 hashes and offline restart. Keep test identities separate from the release signer.
+
 Nova parses version-1 CDN signed envelopes and provides a fail-closed RSA-PSS-SHA256 verifier with an optional Bouncy Castle 2.7.0 signature backend. The host application supplies the runtime public-key provider, release policy, trust-root rotation process, and CI signing credentials. The external helper prepares Player-manifest signing input, wraps an external signature, verifies it against a trusted public-key map, validates Player and optional content inventories, and creates a create-only archive. It does not call a KMS/HSM signer or upload/promote releases. CDN rollout and rollback automation remain outside the helper. Check the [release contract](../../Docs/22_发布清单签名与归档契约.md) for current status before reporting completion.

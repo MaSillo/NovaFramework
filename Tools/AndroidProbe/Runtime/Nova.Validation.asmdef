@@ -1,0 +1,4 @@
+{
+  "name": "Nova.Validation",
+  "references": ["Nova.Core", "Nova.Components", "Nova.Framework", "Nova.ReleaseCrypto.BouncyCastle", "UniTask"]
+}

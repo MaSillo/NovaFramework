@@ -8,6 +8,8 @@ using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Nova.Tests.Editor")]
+
 namespace Nova.Editor.Analyzers
 {
     /// <summary>
@@ -86,16 +88,16 @@ namespace Nova.Editor.Analyzers
 
         // Explicit composition-root exceptions. Each exception is narrow and appears in the report.
         // Other Services -> UI references (for example JumpService/PopupManager) remain violations.
-        private static readonly Dictionary<string, string> SourceExceptions = new Dictionary<string, string>(StringComparer.Ordinal)
+        private static readonly Dictionary<string, (int Target, string Reason)> SourceExceptions = new(StringComparer.Ordinal)
         {
             ["Assets/Nova/Runtime/Framework/Data/LocalSaveStore.cs"] =
-                "Save storage uses the WebGL persistence bridge exposed by the asset layer.",
+                (1, "Save storage uses the WebGL persistence bridge exposed by the asset layer."),
             ["Assets/Nova/Runtime/Framework/Services/StartupScreenBootStep.cs"] =
-                "The startup composition step owns the optional UI screen lifecycle.",
+                (5, "The startup composition step owns the optional UI screen lifecycle."),
             ["Assets/Nova/Runtime/Framework/Services/GameBootstrap.cs"] =
-                "Composition root assembles all layers during startup and owns the Unity frame loop.",
+                (5, "Composition root assembles all layers during startup and owns the Unity frame loop."),
             ["Assets/Nova/Runtime/Framework/Services/BootSteps.cs"] =
-                "Composition steps wire layer implementations in the startup pipeline.",
+                (5, "Composition steps wire layer implementations in the startup pipeline."),
         };
 
         [MenuItem("Nova/AI/Validate Eight-Layer Dependencies")]
@@ -130,10 +132,6 @@ namespace Nova.Editor.Analyzers
 
         private static void ScanSources(Report report)
         {
-            Add(report, Severity.Warning, "LAYER_NAMING_DRIFT", "Assets/Nova/Docs/01_分层设计.md", 0,
-                "L8 AI", "L8 Business",
-                "The prose calls L8 the AI/packaging layer, while the dependency matrix's eighth row is Business. This checker follows the matrix and assigns Runtime/Business to L8. Editor AI tooling is excluded from runtime dependency checks.");
-
             if (!Directory.Exists(RuntimeRoot))
             {
                 Add(report, Severity.Error, "LAYER_ROOT_MISSING", RuntimeRoot, 0, null, null,
@@ -347,6 +345,21 @@ namespace Nova.Editor.Analyzers
 
         internal static bool AssemblyDependencyAllowed(string fromAssembly, string toAssembly)
         {
+            // Runtime code must not depend on tooling, test fixtures or optional adapters.
+            // Applications may explicitly opt into an adapter.
+            bool IsTooling(string name) => name == "Nova.Editor" ||
+                name.StartsWith("Nova.Editor.", StringComparison.Ordinal) ||
+                name.StartsWith("Nova.Tests.", StringComparison.Ordinal) ||
+                name.EndsWith(".Tests", StringComparison.Ordinal);
+            if (!IsTooling(fromAssembly) && IsTooling(toAssembly)) return false;
+            if ((fromAssembly == "Nova.Core" || fromAssembly == "Nova.Framework") &&
+                toAssembly.StartsWith("Nova.", StringComparison.Ordinal) &&
+                toAssembly != "Nova.Components" && AssemblyLayers(toAssembly) == null)
+                return false;
+            if ((fromAssembly.StartsWith("Nova.Rendering.", StringComparison.Ordinal) ||
+                 fromAssembly.StartsWith("Nova.ReleaseCrypto.", StringComparison.Ordinal)) &&
+                (toAssembly == "Nova.Business" || toAssembly == "Nova.Hotfix"))
+                return false;
             // The hotfix entry is the application factory and intentionally constructs
             // the project application. This is the one Business dependency owned by Hotfix.
             if (fromAssembly == "Nova.Hotfix" && toAssembly == "Nova.Business")
@@ -404,7 +417,7 @@ namespace Nova.Editor.Analyzers
                 var to = LayerForNamespace(reference.Namespace);
                 if (to < 0 || from == to || IsDependencyAllowed(from, to)) continue;
 
-                if (SourceExceptions.TryGetValue(normalized, out var reason))
+                if (SourceExceptions.TryGetValue(normalized, out var exception) && exception.Target == to)
                 {
                     result.Add(new Finding
                     {
@@ -414,7 +427,7 @@ namespace Nova.Editor.Analyzers
                         line = FindUsingLine(source, reference.Namespace),
                         fromLayer = LayerNames[from],
                         toLayer = LayerNames[to],
-                        message = $"Explicitly allowed composition-root dependency on {reference.Namespace}. {reason}",
+                        message = $"Explicitly allowed composition-root dependency on {reference.Namespace}. {exception.Reason}",
                     });
                     continue;
                 }
@@ -554,7 +567,9 @@ namespace Nova.Editor.Analyzers
             Check("Business source can use Unity Components", !NovaLayerDependencyValidator.AnalyzeSourceFixture(
                 "Assets/Nova/Runtime/Business/Fixture.cs", "using Nova.Components;").Any(f => f.rule == "LAYER_DEPENDENCY"), failures);
             Check("project report detects combined layer assembly", result.findings.Any(f => f.rule == "ASMDEF_LAYER_COLLAPSE"), failures);
-            Check("project report records L8 naming drift", result.findings.Any(f => f.rule == "LAYER_NAMING_DRIFT"), failures);
+            Check("composition root cannot depend on Business", NovaLayerDependencyValidator.AnalyzeSourceFixture(
+                "Assets/Nova/Runtime/Framework/Services/GameBootstrap.cs", "using Nova.Business;")
+                .Any(f => f.rule == "LAYER_DEPENDENCY"), failures);
 
             const int assertionCount = 28;
             var summary = $"[NovaLayerDependencyValidatorSelfTest] {(failures.Count == 0 ? "PASS" : "FAIL")} " +

@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -34,7 +35,8 @@ namespace Nova.Framework.Network
         private readonly List<byte> _buffer = new List<byte>(8192);
         private readonly object _bufferGate = new object();
         private readonly SemaphoreSlim _flushGate = new SemaphoreSlim(1, 1);
-        private bool _disposed;
+        private readonly PrioritySendGate _sendGate = new PrioritySendGate();
+        private volatile bool _disposed;
         private int _seq;
         private bool _started;
 
@@ -48,7 +50,7 @@ namespace Nova.Framework.Network
             _replay = replay;
 
             _transport.Received += OnReceived;
-            if (_transport is ITransportSession session) session.SessionStarted += ResetFrameBuffer;
+            if (_transport is ITransportSession session) session.SessionStarted += ResetConnection;
         }
 
         public int PendingCount
@@ -71,7 +73,14 @@ namespace Nova.Framework.Network
             ct.ThrowIfCancellationRequested();
             var body = _codec.Serialize(message);
             var frame = _codec.EncodeFrame(messageId, 0, body);
-            await _transport.SendAsync(frame, ct);
+            await _sendGate.EnterAsync(MessagePriority.Normal, ct);
+            try
+            {
+                ThrowIfDisposed();
+                ct.ThrowIfCancellationRequested();
+                await _transport.SendAsync(frame, ct);
+            }
+            finally { _sendGate.Exit(); }
         }
 
         public async UniTask<TResponse> RequestAsync<TRequest, TResponse>(
@@ -97,17 +106,23 @@ namespace Nova.Framework.Network
 
             try
             {
-                // 同步回环可能在 SendAsync 返回前就收到应答。
-                lock (_pending)
+                await _sendGate.EnterAsync(priority, timeout.Token);
+                try
                 {
-                    ThrowIfDisposed();
-                    _pending.Add(seq, new PendingRequest(tcs, expectedResponseMessageId));
-                    if (_replay is IResponseAwareReplayQueue aware)
-                        aware.Track(messageId, seq, frame, idempotent, expectedResponseMessageId);
-                    else
-                        _replay?.Track(messageId, seq, frame, idempotent);
+                    // Register only at the first write. A request canceled while queued must never replay.
+                    lock (_pending)
+                    {
+                        ThrowIfDisposed();
+                        timeout.Token.ThrowIfCancellationRequested();
+                        _pending.Add(seq, new PendingRequest(tcs, expectedResponseMessageId));
+                        if (_replay is IResponseAwareReplayQueue aware)
+                            aware.Track(messageId, seq, frame, idempotent, expectedResponseMessageId);
+                        else
+                            _replay?.Track(messageId, seq, frame, idempotent);
+                    }
+                    await _transport.SendAsync(frame, timeout.Token);
                 }
-                await _transport.SendAsync(frame, timeout.Token);
+                finally { _sendGate.Exit(); }
                 var response = await tcs.Task.AttachExternalCancellation(timeout.Token);
                 return _codec.Deserialize<TResponse>(response);
             }
@@ -134,24 +149,25 @@ namespace Nova.Framework.Network
                 var resent = 0;
                 foreach (var entry in _replay.TakeReplayable())
                 {
-                    ct.ThrowIfCancellationRequested();
-                    ThrowIfDisposed();
-                    if (_replay is ReplayQueue queue)
-                    {
-                        if (!queue.TryBeginRetry(entry)) continue;
-                    }
-                    else
-                    {
-                        // 自定义队列仍兼容原接口，重新读取以跳过已确认/取消的条目。
-                        var live = false;
-                        foreach (var candidate in _replay.TakeReplayable())
-                            if (candidate.Seq == entry.Seq) { live = true; break; }
-                        if (!live) continue;
-                        entry.Retries++;
-                    }
-
+                    await _sendGate.EnterAsync(MessagePriority.Normal, ct);
                     try
                     {
+                        ct.ThrowIfCancellationRequested();
+                        ThrowIfDisposed();
+                        // A late ACK may have arrived while this retry was queued.
+                        if (_replay is ReplayQueue queue)
+                        {
+                            if (!queue.TryBeginRetry(entry)) continue;
+                        }
+                        else
+                        {
+                            var live = false;
+                            foreach (var candidate in _replay.TakeReplayable())
+                                if (candidate.Seq == entry.Seq) { live = true; break; }
+                            if (!live) continue;
+                            entry.Retries++;
+                        }
+
                         await _transport.SendAsync(entry.Frame, ct);
                         resent++;
                     }
@@ -163,6 +179,7 @@ namespace Nova.Framework.Network
                         // 连接故障时不让后续请求越过失败的帧。
                         break;
                     }
+                    finally { _sendGate.Exit(); }
                 }
                 return resent;
             }
@@ -174,12 +191,16 @@ namespace Nova.Framework.Network
             if (_disposed) throw new ObjectDisposedException(nameof(MessageRouter));
         }
 
-        private void ResetFrameBuffer() { lock (_bufferGate) _buffer.Clear(); }
+        private void ResetConnection()
+        {
+            lock (_bufferGate) _buffer.Clear();
+            _sendGate.CancelQueued();
+        }
 
         /// <summary>仅显式结束会话时调用。断网重连保留等待中的请求与幂等记录。</summary>
         internal void EndSession()
         {
-            ResetFrameBuffer();
+            ResetConnection();
             List<PendingRequest> waiting;
             lock (_pending)
             {
@@ -195,7 +216,7 @@ namespace Nova.Framework.Network
             if (_disposed) return;
             _disposed = true;
             _transport.Received -= OnReceived;
-            if (_transport is ITransportSession session) session.SessionStarted -= ResetFrameBuffer;
+            if (_transport is ITransportSession session) session.SessionStarted -= ResetConnection;
             lock (_handlers) _handlers.Clear();
             EndSession();
         }
@@ -213,7 +234,7 @@ namespace Nova.Framework.Network
             {
                 var lengthBytes = new byte[4];
                 _buffer.CopyTo(0, lengthBytes, 0, 4);
-                var total = BitConverter.ToInt32(lengthBytes, 0);
+                var total = BinaryPrimitives.ReadInt32LittleEndian(lengthBytes);
 
                 if (total < JsonMessageCodec.HeaderSize || total > JsonMessageCodec.MaxFrameSize)
                 {

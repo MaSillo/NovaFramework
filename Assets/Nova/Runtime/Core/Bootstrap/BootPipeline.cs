@@ -152,6 +152,7 @@ namespace Nova.Core.Bootstrap
         public async UniTask<BootResult> RunAsync(BootContext ctx, CancellationToken ct = default)
         {
             if (ctx == null) throw new ArgumentNullException(nameof(ctx));
+            ct.ThrowIfCancellationRequested();
 
             using var rootSpan = Trace.Begin("boot", "pipeline");
 
@@ -161,7 +162,8 @@ namespace Nova.Core.Bootstrap
 
             foreach (var step in ordered)
             {
-                if (aborted || ct.IsCancellationRequested)
+                ct.ThrowIfCancellationRequested();
+                if (aborted)
                 {
                     results.Add(new BootStepResult(step.Name, false, 0, "skipped"));
                     continue;
@@ -173,6 +175,7 @@ namespace Nova.Core.Bootstrap
                 try
                 {
                     await step.RunAsync(ctx, ct);
+                    ct.ThrowIfCancellationRequested();
                     var elapsed = (DateTime.UtcNow - started).TotalMilliseconds;
 
                     results.Add(new BootStepResult(step.Name, true, elapsed, null));
@@ -208,6 +211,7 @@ namespace Nova.Core.Bootstrap
                 }
             }
 
+            ct.ThrowIfCancellationRequested();
             var result = new BootResult(!aborted, results);
 
             ctx.Log.Write(new LogEntry(

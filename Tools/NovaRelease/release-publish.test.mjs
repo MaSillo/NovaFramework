@@ -13,7 +13,7 @@ function cli(args) {
   return spawnSync(process.execPath, [toolPath, ...args], { encoding: 'utf8' });
 }
 
-function createFixture({ withContent = false } = {}) {
+function createFixture({ withContent = false, contentVersion = 'content-test-01', developmentBuild = false, keys } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nova-release-publish-test-'));
   const playerRoot = path.join(root, 'player-output');
   fs.mkdirSync(playerRoot);
@@ -25,7 +25,7 @@ function createFixture({ withContent = false } = {}) {
     schemaVersion: 1,
     releaseId: 'release-test-01',
     appVersion: '1.0.0',
-    contentVersion: 'content-test-01',
+    contentVersion, developmentBuild,
     platform: 'StandaloneWindows64',
     buildTarget: 'StandaloneWindows64',
     assetBundlesIncluded: withContent,
@@ -41,7 +41,7 @@ function createFixture({ withContent = false } = {}) {
   if (withContent) {
     contentRoot = path.join(root, 'content-output');
     fs.mkdirSync(contentRoot);
-    const catalogBytes = Buffer.from('{"contentVersion":"content-test-01"}\n', 'utf8');
+    const catalogBytes = Buffer.from(JSON.stringify({ contentVersion }) + '\n', 'utf8');
     const bundleBytes = Buffer.from('bundle fixture', 'utf8');
     fs.writeFileSync(path.join(contentRoot, 'AssetBundleCatalog.json'), catalogBytes);
     fs.writeFileSync(path.join(contentRoot, 'game.bundle'), bundleBytes);
@@ -56,7 +56,7 @@ function createFixture({ withContent = false } = {}) {
   const manifestBytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   fs.writeFileSync(manifestPath, manifestBytes);
 
-  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {
+  const { publicKey, privateKey } = keys ?? crypto.generateKeyPairSync('rsa', {
     modulusLength: 2048,
     publicKeyEncoding: { type: 'spki', format: 'pem' },
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
@@ -83,8 +83,57 @@ function createFixture({ withContent = false } = {}) {
   const writeEnvelope = cli(['write-envelope', '--manifest', manifestPath, '--key-id', 'test-key-01',
     '--raw-signature', rawSignaturePath, '--output', signaturePath]);
   assert.equal(writeEnvelope.status, 0, writeEnvelope.stderr);
-  return { root, manifestPath, signaturePath, trustedKeysPath, playerRoot, playerFilePath, contentRoot };
+  return { root, manifestPath, signaturePath, trustedKeysPath, playerRoot, playerFilePath, contentRoot,
+    keys: { publicKey, privateKey } };
 }
+
+function archived(t, config) {
+  const f = createFixture({ withContent: true, ...config });
+  t.after(() => fs.rmSync(f.root, { recursive: true, force: true }));
+  const result = cli(['verify-archive', '--manifest', f.manifestPath, '--signature', f.signaturePath,
+    '--trusted-keys', f.trustedKeysPath, '--player-root', f.playerRoot, '--content-root', f.contentRoot,
+    '--archive-root', path.join(f.root, 'archive')]);
+  assert.equal(result.status, 0, result.stderr);
+  return { ...f, archive: JSON.parse(result.stdout).archivePath };
+}
+
+test('rollout and rollback only list reverified signed assets, never loose files', t => {
+  const old = archived(t);
+  const next = archived(t, { contentVersion: 'v2', keys: old.keys });
+  fs.writeFileSync(path.join(next.archive, 'content', 'extra'), 'diagnostic');
+  for (const value of ['5', '0', '100']) {
+    const output = path.join(next.root, 'plan-' + value + '.json');
+    const run = cli(['plan-rollout', '--candidate', next.archive, '--previous', old.archive,
+      '--channel', 'qa', '--trusted-keys', old.trustedKeysPath, '--percent', value, '--output', output]);
+    assert.equal(run.status, 0, run.stderr);
+    const plan = JSON.parse(fs.readFileSync(output));
+    assert.equal(plan.previousPercent, 100 - Number(value));
+    assert.equal(plan.previous.contentVersion, 'content-test-01');
+    assert.equal(plan.candidate.prefix, 'release-test-01/StandaloneWindows64/v2');
+    assert.deepEqual(plan.candidate.files.map(f => f.path),
+      ['player/NovaGame.exe', 'content/AssetBundleCatalog.json', 'content/game.bundle']);
+  }
+});
+
+test('reject partial first release, reuse of version, invalid share and changed archived bytes', t => {
+  const f = archived(t);
+  const output = path.join(f.root, 'plan.json');
+  const plan = (...args) => cli(['plan-rollout', '--candidate', f.archive, '--trusted-keys', f.trustedKeysPath,
+    '--channel', 'qa', '--output', output, ...args]);
+  assert.match(plan('--percent', '1').stderr, /previous release/);
+  assert.match(plan('--percent', '101').stderr, /percent/);
+  assert.match(plan('--percent', '5', '--previous', f.archive).stderr, /different content version/);
+  fs.appendFileSync(path.join(f.archive, 'content/game.bundle'), 'changed');
+  assert.match(plan('--percent', '100').stderr, /size mismatch/);
+  assert(!fs.existsSync(output));
+});
+
+test('a signed development Player cannot enter rollout', t => {
+  const f = archived(t, { developmentBuild: true });
+  const result = cli(['plan-rollout', '--candidate', f.archive, '--trusted-keys', f.trustedKeysPath,
+    '--channel', 'qa', '--output', path.join(f.root, 'plan.json'), '--percent', '100']);
+  assert.match(result.stderr, /development build/);
+});
 
 test('signature input preserves exact manifest bytes and binds algorithm and keyId', () => {
   const original = Buffer.from('{ "releaseId": "release-01" }\n', 'utf8');

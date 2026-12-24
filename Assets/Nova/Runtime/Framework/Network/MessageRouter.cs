@@ -35,7 +35,7 @@ namespace Nova.Framework.Network
 
     /// <summary>
     /// 消息编解码。负责「业务对象 ↔ 帧字节」。
-    /// 帧格式：[int32 总长][uint32 messageId][int32 seq][body]
+    /// 帧格式（小端）：[int32 总长][uint32 messageId][int32 seq][body]
     /// seq = 0 表示单向通知；seq != 0 表示请求，应答需回填同一 seq。
     /// </summary>
     public interface IMessageCodec
@@ -52,6 +52,7 @@ namespace Nova.Framework.Network
     public interface IMessageRouter
     {
         /// <summary>发送请求并等待应答。可选声明服务端返回的独立应答 ID。</summary>
+        /// <param name="priority">High 可越过尚未写入的 Normal 帧。同级先进先出，不抢占正在写入的帧。</param>
         /// <param name="idempotent">
         /// 该请求是否幂等。只有幂等请求会在断线重连后被重放。
         ///

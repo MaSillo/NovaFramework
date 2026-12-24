@@ -144,7 +144,7 @@ namespace Nova.Framework.Network
                 case NetworkMode.Loopback:
                     return new LoopbackTransport();
                 default:
-                    return new LoopbackTransport { AutoEcho = false };
+                    return new LoopbackTransport { AutoEcho = false, Disabled = true };
             }
         }
     }

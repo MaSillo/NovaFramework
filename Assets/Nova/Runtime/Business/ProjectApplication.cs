@@ -30,7 +30,8 @@ namespace Nova.Business
         /// <summary>UI 和通用业务服务已可用。模块会在本方法之后统一初始化并进入。</summary>
         public void Register(IServiceRegistry services, Font font)
         {
-            // 在 services.Resolve<IModuleManager>() 上注册项目模块。
+            // 先通过 services.Resolve<IPlayerPartRegistry>().Register<项目分片>() 登记分片。
+            // 用 services.Resolve<IModuleManager>().Register(模块实例)，由模块初始化时加载分片。
             // 在 services.Resolve<UIManager>() 上注册窗口与互斥关系。font 可以为空。
         }
 

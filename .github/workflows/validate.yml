@@ -1,0 +1,88 @@
+name: Nova validation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      runUnity:
+        description: Run EditMode tests on a registered Windows runner with the pinned Unity Editor
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  repository-and-tools:
+    name: Repository and tool regression
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate repository, Skills, and Markdown links
+        shell: pwsh
+        run: ./Tools/CI/Test-NovaRepository.ps1
+
+      - name: Test clean-project installer
+        shell: pwsh
+        run: ./Tools/CI/Test-NovaInstaller.ps1
+
+      - name: Test NovaDataTool generation and refresh behavior
+        shell: pwsh
+        run: ./Tools/NovaDataTool/Test-NovaDataTool.ps1
+
+      - name: Check runtime package contents
+        shell: pwsh
+        run: ./Tools/CI/Test-NovaRuntimePackage.ps1
+
+      - name: Test release, TCP protocol and HTTP range handling
+        shell: pwsh
+        run: node --test Tools/NovaRelease/release-publish.test.mjs Tools/NovaNetwork/server.test.mjs Tools/AndroidProbe/http.test.mjs
+
+  unity-editmode:
+    name: Unity EditMode tests
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.runUnity }}
+    runs-on: [self-hosted, Windows, X64, nova-unity-2022.3.62f3c1]
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verify full installation and runtime-only consumer
+        shell: pwsh
+        run: |
+          if (!$env:NOVA_UNITY_EDITOR) { throw 'NOVA_UNITY_EDITOR is required' }
+          ./Tools/CI/Test-NovaInstaller.ps1
+          ./Tools/CI/Test-NovaRuntimePackage.ps1
+
+      - name: Test TCP reconnect and idempotent replay
+        shell: pwsh
+        run: ./Tools/CI/Test-NovaTcp.ps1 -LogPath "$env:RUNNER_TEMP/NovaTcp.log"
+
+      - name: Run pinned Unity Editor tests
+        shell: pwsh
+        run: ./Tools/CI/Test-NovaEditMode.ps1 -UnityEditor $env:NOVA_UNITY_EDITOR -ResultsPath "$env:RUNNER_TEMP/NovaEditMode.xml" -LogPath "$env:RUNNER_TEMP/NovaEditMode.log"
+
+      - name: Upload Unity test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-unity-editmode-results
+          path: |
+            ${{ runner.temp }}/NovaEditMode.xml
+            ${{ runner.temp }}/NovaEditMode.log
+            ${{ runner.temp }}/NovaTcp.log
+          if-no-files-found: warn

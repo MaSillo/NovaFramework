@@ -173,6 +173,7 @@ if (!$NoPackages) {
     Add-JsonDependency $manifestPath 'com.unity.ugui' '1.0.0'
     Add-JsonDependency $manifestPath 'com.unity.textmeshpro' '3.0.7'
     Add-JsonDependency $manifestPath 'com.unity.nuget.newtonsoft-json' '3.2.1'
+    Add-JsonDependency $manifestPath 'com.unity.test-framework' '1.1.33'
     if ($IncludeMcp) { Install-LocalPackage 'com.coplaydev.unity-mcp' }
     if ($IncludeHybridClr) { Install-LocalPackage 'com.code-philosophy.hybridclr' }
 }
